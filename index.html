@@ -5,13 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f6f5f0">
   <meta name="description" content="RoomMatch — пространство для поиска соседей с близкими бытовыми привычками.">
-  <title>RoomMatch 2.0 — дома на одной волне</title>
+  <title>RoomMatch — дома на одной волне</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="js/data.js" defer></script>
+  <script src="js/matching.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="#profile" aria-label="RoomMatch — к анкете"><span class="brand-icon" aria-hidden="true">rm<span>•</span></span>RoomMatch<span class="version">2.0</span></a>
+    <a class="brand" href="#profile" aria-label="RoomMatch — к анкете"><span class="brand-icon" aria-hidden="true">rm<span>•</span></span>RoomMatch</a>
     <span class="header-note"><span class="status-dot"></span> Хорошее соседство начинается со знакомства</span>
     <span class="prototype-tag">Учебный прототип</span>
   </header>
@@ -34,20 +36,25 @@
       <div class="workspace-top"><span id="stage-label">ЗНАКОМСТВО</span><span id="stage-count">Этап 1 из 5</span></div>
       <div class="progress-track" role="progressbar" aria-label="Текущий этап" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1"><span id="progress-fill"></span></div>
 
+      <div class="storage-toolbar"><p id="storage-status" role="status" aria-live="polite"></p><button id="clear-profile" class="button button-back" type="button" aria-expanded="false" aria-controls="clear-confirmation">Очистить анкету</button></div>
+      <div id="clear-confirmation" class="glass-panel clear-confirmation" role="group" aria-labelledby="clear-title" tabindex="-1" hidden><h3 id="clear-title">Удалить анкету из этого браузера и начать заново?</h3><p>Будут сброшены ответы, результаты и открытый отчёт.</p><div class="clear-actions"><button id="cancel-clear" class="button button-back" type="button">Отмена</button><button id="confirm-clear" class="button button-danger" type="button">Удалить анкету</button></div></div>
+
       <section class="screen" id="profile" aria-labelledby="profile-title">
         <div class="screen-heading"><span class="eyebrow">ПРИВЕТ, БУДУЩИЙ СОСЕД</span><h2 id="profile-title" tabindex="-1">Начнём с вас<span class="accent">.</span></h2><p>Несколько деталей, из которых складывается комфортный дом.</p></div>
-        <form class="glass-panel profile-form" onsubmit="return false">
+        <form id="profile-form" class="glass-panel profile-form" novalidate>
+          <p class="form-hint">Все поля обязательны. Используйте псевдоним — настоящее имя не нужно.</p>
+          <div id="profile-errors" class="error-summary" tabindex="-1" hidden></div>
           <div class="section-label"><span>01 / ЗНАКОМСТВО</span><span class="soft-label">Всё начинается с простого</span></div>
           <div class="form-grid">
-            <label>Как вас зовут?<input name="displayName" type="text" placeholder="Ваше имя" autocomplete="given-name" maxlength="30"></label>
+            <label>Ваш псевдоним<input name="displayName" type="text" placeholder="От 2 до 30 символов" autocomplete="off"></label>
             <label>В каком районе ищете жильё?<select name="district"><option value="">Выберите район</option><option value="north">Север</option><option value="center">Центр</option><option value="south">Юг</option><option value="east">Восток</option><option value="west">Запад</option></select></label>
-            <fieldset class="budget-field"><legend>Бюджет на месяц <span>· на одного человека</span></legend><div class="budget-inputs"><label><span class="sr-only">Минимальный бюджет</span><input name="budgetMin" type="number" min="5000" max="100000" step="1000" placeholder="От 5 000"><span>₽</span></label><span class="budget-dash">—</span><label><span class="sr-only">Максимальный бюджет</span><input name="budgetMax" type="number" min="5000" max="100000" step="1000" placeholder="До 100 000"><span>₽</span></label></div></fieldset>
+            <fieldset class="budget-field"><legend>Бюджет на месяц <span>· на одного человека</span></legend><div class="budget-inputs"><label><span class="sr-only">Минимальный бюджет</span><input name="budgetMin" type="number" min="5000" max="100000" step="1000" placeholder="От 5 000"><span class="currency">₽</span></label><span class="budget-dash">—</span><label><span class="sr-only">Максимальный бюджет</span><input name="budgetMax" type="number" min="5000" max="100000" step="1000" placeholder="До 100 000"><span class="currency">₽</span></label></div><p class="form-hint">От 5 000 до 100 000 ₽, шаг 1 000 ₽. Минимум не больше максимума.</p></fieldset>
           </div>
           <div class="section-label habits-label"><span>02 / ВАШ РИТМ ЖИЗНИ</span><span class="soft-label">Здесь нет неправильных ответов</span></div>
           <div class="habit-grid">
-            <label><span class="field-icon" aria-hidden="true">☾</span>Режим сна<select name="sleepSchedule"><option value="">Когда вам комфортнее?</option><option value="early">Рано ложусь и встаю</option><option value="flexible">Гибкий режим</option><option value="late">Поздно ложусь и встаю</option></select></label>
-            <label><span class="field-icon" aria-hidden="true">✧</span>Чистота<select name="cleanliness"><option value="">Как относитесь к уборке?</option><option value="relaxed">Спокойно отношусь к беспорядку</option><option value="regular">Убираюсь регулярно</option><option value="strict">Люблю идеальный порядок</option></select></label>
-            <label><span class="field-icon" aria-hidden="true">≋</span>Отношение к шуму<select name="noise"><option value="">Какая атмосфера вам ближе?</option><option value="quiet">Тишина</option><option value="moderate">Умеренный шум</option><option value="lively">Оживлённая атмосфера</option></select></label>
+            <label><span class="field-icon" aria-hidden="true">☾</span>Режим сна<select name="sleepSchedule"><option value="">Когда вам комфортнее?</option><option value="early">Ранний</option><option value="flexible">Гибкий</option><option value="late">Поздний</option></select></label>
+            <label><span class="field-icon" aria-hidden="true">✧</span>Чистота<select name="cleanliness"><option value="">Как относитесь к уборке?</option><option value="relaxed">Спокойное отношение</option><option value="regular">Регулярная уборка</option><option value="strict">Очень важна чистота</option></select></label>
+            <label><span class="field-icon" aria-hidden="true">≋</span>Отношение к шуму<select name="noise"><option value="">Какая атмосфера вам ближе?</option><option value="quiet">Тишина</option><option value="moderate">Умеренный шум</option><option value="lively">Оживлённо</option></select></label>
             <label><span class="field-icon" aria-hidden="true">♧</span>Гости<select name="guests"><option value="">Как часто зовёте друзей?</option><option value="rare">Редко</option><option value="sometimes">Иногда</option><option value="often">Часто</option></select></label>
           </div>
         </form>
@@ -55,40 +62,49 @@
       </section>
 
       <section class="screen" id="priorities" aria-labelledby="priorities-title" hidden>
-        <div class="screen-heading"><span class="eyebrow">У КОМФОРТА ЕСТЬ ПРИОРИТЕТЫ</span><h2 id="priorities-title" tabindex="-1">Что для вас важнее<span class="accent">?</span></h2><p>В будущем здесь можно будет выбрать до двух главных бытовых приоритетов.</p></div>
-        <div class="glass-panel"><div class="section-label"><span>ВАШИ ПРИОРИТЕТЫ</span><span class="soft-label">Выбор подключим позже</span></div><div class="priority-grid">
-          <div class="priority-card"><span aria-hidden="true">☾</span><h3>Режим сна</h3><p>Уважать время отдыха и ритм друг друга.</p><span class="empty-check" aria-hidden="true"></span></div>
-          <div class="priority-card"><span aria-hidden="true">✧</span><h3>Чистота</h3><p>Разделять представления о порядке в доме.</p><span class="empty-check" aria-hidden="true"></span></div>
-          <div class="priority-card"><span aria-hidden="true">≋</span><h3>Тишина и шум</h3><p>Чувствовать себя комфортно в общей атмосфере.</p><span class="empty-check" aria-hidden="true"></span></div>
-          <div class="priority-card"><span aria-hidden="true">♧</span><h3>Гости</h3><p>Договориться о личном пространстве и встречах.</p><span class="empty-check" aria-hidden="true"></span></div>
-        </div><div class="info-note">Сейчас это макет выбора. Приоритеты не влияют на расчёт.</div></div>
+        <div class="screen-heading"><span class="eyebrow">У КОМФОРТА ЕСТЬ ПРИОРИТЕТЫ</span><h2 id="priorities-title" tabindex="-1">Что для вас важнее<span class="accent">?</span></h2><p>Выберите до двух главных бытовых приоритетов или продолжите без выбора.</p></div>
+        <div class="glass-panel"><div class="section-label"><span>ВАШИ ПРИОРИТЕТЫ</span><span id="priority-count" class="priority-count" role="status">Выбрано: 0 из 2</span></div><div class="priority-grid">
+          <label class="priority-card"><input type="checkbox" name="priorities" value="sleepSchedule" aria-describedby="priority-help priority-error"><span aria-hidden="true">☾</span><span class="priority-title">Режим сна</span><span class="priority-description">Уважать время отдыха и ритм друг друга.</span></label>
+          <label class="priority-card"><input type="checkbox" name="priorities" value="cleanliness" aria-describedby="priority-help priority-error"><span aria-hidden="true">✧</span><span class="priority-title">Чистота</span><span class="priority-description">Разделять представления о порядке в доме.</span></label>
+          <label class="priority-card"><input type="checkbox" name="priorities" value="noise" aria-describedby="priority-help priority-error"><span aria-hidden="true">≋</span><span class="priority-title">Тишина и шум</span><span class="priority-description">Чувствовать себя комфортно в общей атмосфере.</span></label>
+          <label class="priority-card"><input type="checkbox" name="priorities" value="guests" aria-describedby="priority-help priority-error"><span aria-hidden="true">♧</span><span class="priority-title">Гости</span><span class="priority-description">Договориться о личном пространстве и встречах.</span></label>
+        </div><p id="priority-error" class="field-error" role="status"></p><div id="priority-help" class="info-note">Приоритеты выделяют важные различия в отчёте. Они не меняют баллы и не исключают кандидатов.</div></div>
       </section>
 
       <section class="screen" id="quest" aria-labelledby="quest-title" hidden>
         <div class="screen-heading"><span class="eyebrow">НЕБОЛЬШАЯ РЕПЕТИЦИЯ СОСЕДСТВА</span><h2 id="quest-title" tabindex="-1">Неделя вместе<span class="accent">.</span></h2><p>Четыре обычные ситуации. Как вам хотелось бы их решать?</p></div>
-        <div class="quest-grid">
-          <article class="glass-panel quest-card"><div class="quest-meta"><span>ПОНЕДЕЛЬНИК</span><span aria-hidden="true">☾</span></div><h3>Музыка после полуночи</h3><p>Завтра рано вставать, а сосед всё ещё слушает музыку. Как поступить?</p><label>Ваш ответ<select disabled aria-label="Ответ на ситуацию с ночным шумом"><option>Выбор ответа появится позже</option></select></label></article>
-          <article class="glass-panel quest-card"><div class="quest-meta"><span>СРЕДА</span><span aria-hidden="true">♨</span></div><h3>Посуда подождёт?</h3><p>В раковине со вчерашнего дня стоит немытая посуда. Нужно договориться об уборке.</p><label>Ваш ответ<select disabled aria-label="Ответ на ситуацию с немытой посудой"><option>Выбор ответа появится позже</option></select></label></article>
-          <article class="glass-panel quest-card"><div class="quest-meta"><span>ПЯТНИЦА</span><span aria-hidden="true">♧</span></div><h3>А у нас гости</h3><p>Сосед пригласил друзей без предупреждения, а вы рассчитывали на тихий вечер.</p><label>Ваш ответ<select disabled aria-label="Ответ на ситуацию с неожиданными гостями"><option>Выбор ответа появится позже</option></select></label></article>
-          <article class="glass-panel quest-card"><div class="quest-meta"><span>ВОСКРЕСЕНЬЕ</span><span aria-hidden="true">◒</span></div><h3>Чей это завтрак?</h3><p>Кто-то съел продукты, которые вы оставили на утро. Как организовать общую еду?</p><label>Ваш ответ<select disabled aria-label="Ответ на ситуацию с общей едой"><option>Выбор ответа появится позже</option></select></label></article>
-        </div><p class="under-panel">Ответы и прохождение квеста подключим на следующем этапе разработки.</p>
+        <div class="quest-progress"><span id="quest-count">Ситуация 1 из 4</span><span>Два ответа в каждой истории</span></div>
+        <p class="form-hint">Выберите приемлемую границу и удобный способ обсуждения. Здесь нет правильных ответов.</p>
+        <div id="quest-errors" class="error-summary" tabindex="-1" hidden></div>
+        <div id="quest-situations"></div>
+        <p id="quest-complete" class="info-note" role="status" hidden></p>
       </section>
 
       <section class="screen" id="candidates" aria-labelledby="candidates-title" hidden>
         <div class="screen-heading"><span class="eyebrow">НА ОДНОЙ ВОЛНЕ</span><h2 id="candidates-title" tabindex="-1">Ваши будущие соседи<span class="accent">.</span></h2><p>Здесь появятся кандидаты, подходящие по району, бюджету и бытовым привычкам.</p></div>
-        <div class="glass-panel filter-panel"><label>Район<select disabled><option>Все районы</option></select></label><label>Совместимость<select disabled><option>Все оценки</option></select></label><label>Сортировка<select disabled><option>По совместимости</option></select></label></div>
-        <div class="glass-panel empty-state"><div class="empty-illustration" aria-hidden="true"><span>⌂</span><i>✧</i></div><span class="eyebrow">МЕСТО ДЛЯ НОВОГО ЗНАКОМСТВА</span><h3>Здесь пока тихо</h3><p>Список появится после подключения данных кандидатов и модуля совместимости. Фильтры пока недоступны.</p><span class="neutral-tag">Данные ещё не подключены</span></div>
+        <p class="form-hint">Демонстрационные анкеты: все кандидаты вымышлены.</p>
+        <div class="glass-panel results-overview"><p id="results-profile"></p><button type="button" id="edit-profile" class="button button-back">Изменить анкету</button></div>
+        <div id="results-error" class="error-summary" tabindex="-1" hidden><strong>Не удалось выполнить подбор</strong><p>Проверьте анкету и повторите попытку. Если ошибка повторяется, сообщите команде проекта. Это ошибка сравнения, а не отсутствие подходящих соседей.</p><button type="button" id="retry-results" class="button button-back">Повторить подбор</button></div>
+        <p id="results-count" class="results-count" role="status"></p>
+        <div id="candidate-list" class="candidate-grid"></div>
+        <div id="results-empty" class="glass-panel empty-state" hidden><div class="empty-illustration" aria-hidden="true"><span>⌂</span><i>✧</i></div><h3 id="empty-title"></h3><p id="empty-description"></p><button type="button" id="edit-budget" class="button button-back">Изменить район и бюджет</button></div>
+        <details id="excluded-section" class="glass-panel excluded-section" hidden><summary id="excluded-count"></summary><div id="excluded-list"></div></details>
+        <p id="excluded-none" class="form-hint" hidden>По обязательным условиям никто не исключён.</p>
+        <div class="info-note">Индекс показывает совпадение заявленных ожиданий по учебной модели. Он не гарантирует комфортное совместное проживание. B — привычки, Q — ситуации; низкий S не исключает кандидата.</div>
       </section>
 
       <section class="screen" id="report" aria-labelledby="report-title" hidden>
         <div class="screen-heading"><span class="eyebrow">ПОНЯТЬ ДРУГ ДРУГА ЛУЧШЕ</span><h2 id="report-title" tabindex="-1">Совместимость в деталях<span class="accent">.</span></h2><p>Не только оценка, но и то, о чём стоит поговорить до переезда.</p></div>
-        <div class="glass-panel report-summary"><div class="score-placeholder" aria-label="Оценка пока не рассчитана">—<small>из 100</small></div><div><span class="eyebrow">ЛИЧНЫЙ ОТЧЁТ</span><h3>Сначала выберите кандидата</h3><p>После подключения подбора здесь появятся оценка и объяснение совместимости.</p></div></div>
-        <div class="report-grid"><article class="glass-panel report-card"><span class="report-symbol" aria-hidden="true">↔</span><h3>Что у вас общего</h3><p>Здесь будут совпадения в бытовых привычках.</p></article><article class="glass-panel report-card"><span class="report-symbol peach" aria-hidden="true">≈</span><h3>Что стоит обсудить</h3><p>Здесь будут различия и возможные разногласия.</p></article></div>
-        <div class="info-note report-note">Оценка совместимости — повод для разговора, а не гарантия удачного соседства.</div>
+        <button id="report-back" type="button" class="button button-back">← К списку кандидатов</button>
+        <div id="report-error" class="error-summary" role="status" hidden>Не удалось показать полный отчёт: данные сравнения неполны.</div>
+        <div id="report-content" class="report-content"></div>
+        <div class="report-actions"><button id="report-back-bottom" type="button" class="button button-back">К списку кандидатов</button><button id="report-edit" type="button" class="button button-back">Изменить анкету</button></div>
       </section>
 
+      <p id="app-status" class="field-error" role="status"></p>
+      <noscript><p class="info-note">Для заполнения анкеты и переходов включите JavaScript в браузере.</p></noscript>
       <footer class="screen-navigation"><button class="button button-back" id="back-button" type="button"><span aria-hidden="true">←</span> Назад</button><span class="navigation-note">В вашем темпе</span><button class="button button-primary" id="next-button" type="button"><span id="next-label">Продолжить</span><span aria-hidden="true">→</span></button></footer>
-      <p class="prototype-note">Визуальный прототип · данные не сохраняются, совместимость не рассчитывается</p>
+      <p class="prototype-note">Незавершённый ввод остаётся в этой вкладке. Полная проверенная анкета сохраняется в этом браузере, если хранилище доступно.</p>
     </div>
   </main>
   <footer class="site-footer"><span>RoomMatch © 2026</span><span>Разные люди. Общий дом.</span><span>Сделано для комфортного соседства <span class="accent">✧</span></span></footer>
