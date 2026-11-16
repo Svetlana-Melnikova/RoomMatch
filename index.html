@@ -12,6 +12,7 @@
   <script src="js/app.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">К основному содержимому</a>
   <header class="site-header">
     <a class="brand" href="#profile" aria-label="RoomMatch — к анкете"><span class="brand-icon" aria-hidden="true">rm<span>•</span></span>RoomMatch</a>
     <span class="header-note"><span class="status-dot"></span> Хорошее соседство начинается со знакомства</span>
@@ -32,11 +33,12 @@
       <p class="privacy-note">Без адресов и контактов.<br>Только то, что важно для совместного быта.</p>
     </aside>
 
-    <div class="workspace">
+    <div class="workspace" id="main-content" tabindex="-1">
       <div class="workspace-top"><span id="stage-label">ЗНАКОМСТВО</span><span id="stage-count">Этап 1 из 5</span></div>
       <div class="progress-track" role="progressbar" aria-label="Текущий этап" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1"><span id="progress-fill"></span></div>
 
       <div class="storage-toolbar"><p id="storage-status" role="status" aria-live="polite"></p><button id="clear-profile" class="button button-back" type="button" aria-expanded="false" aria-controls="clear-confirmation">Очистить анкету</button></div>
+      <div id="restored-actions" class="restored-actions" hidden><button id="restored-results" class="button button-primary" type="button">Показать кандидатов</button><button id="restored-edit" class="button button-back" type="button">Изменить анкету</button></div>
       <div id="clear-confirmation" class="glass-panel clear-confirmation" role="group" aria-labelledby="clear-title" tabindex="-1" hidden><h3 id="clear-title">Удалить анкету из этого браузера и начать заново?</h3><p>Будут сброшены ответы, результаты и открытый отчёт.</p><div class="clear-actions"><button id="cancel-clear" class="button button-back" type="button">Отмена</button><button id="confirm-clear" class="button button-danger" type="button">Удалить анкету</button></div></div>
 
       <section class="screen" id="profile" aria-labelledby="profile-title">
@@ -48,7 +50,7 @@
           <div class="form-grid">
             <label>Ваш псевдоним<input name="displayName" type="text" placeholder="От 2 до 30 символов" autocomplete="off"></label>
             <label>В каком районе ищете жильё?<select name="district"><option value="">Выберите район</option><option value="north">Север</option><option value="center">Центр</option><option value="south">Юг</option><option value="east">Восток</option><option value="west">Запад</option></select></label>
-            <fieldset class="budget-field"><legend>Бюджет на месяц <span>· на одного человека</span></legend><div class="budget-inputs"><label><span class="sr-only">Минимальный бюджет</span><input name="budgetMin" type="number" min="5000" max="100000" step="1000" placeholder="От 5 000"><span class="currency">₽</span></label><span class="budget-dash">—</span><label><span class="sr-only">Максимальный бюджет</span><input name="budgetMax" type="number" min="5000" max="100000" step="1000" placeholder="До 100 000"><span class="currency">₽</span></label></div><p class="form-hint">От 5 000 до 100 000 ₽, шаг 1 000 ₽. Минимум не больше максимума.</p></fieldset>
+            <fieldset class="budget-field"><legend>Бюджет на месяц <span>· на одного человека</span></legend><div class="budget-inputs"><label><span class="budget-label">Минимальный бюджет</span><input name="budgetMin" type="number" min="5000" max="100000" step="1000" placeholder="От 5 000"><span class="currency">₽</span></label><span class="budget-dash">—</span><label><span class="budget-label">Максимальный бюджет</span><input name="budgetMax" type="number" min="5000" max="100000" step="1000" placeholder="До 100 000"><span class="currency">₽</span></label></div><p class="form-hint">От 5 000 до 100 000 ₽, шаг 1 000 ₽. Минимум не больше максимума.</p></fieldset>
           </div>
           <div class="section-label habits-label"><span>02 / ВАШ РИТМ ЖИЗНИ</span><span class="soft-label">Здесь нет неправильных ответов</span></div>
           <div class="habit-grid">
@@ -73,7 +75,7 @@
 
       <section class="screen" id="quest" aria-labelledby="quest-title" hidden>
         <div class="screen-heading"><span class="eyebrow">НЕБОЛЬШАЯ РЕПЕТИЦИЯ СОСЕДСТВА</span><h2 id="quest-title" tabindex="-1">Неделя вместе<span class="accent">.</span></h2><p>Четыре обычные ситуации. Как вам хотелось бы их решать?</p></div>
-        <div class="quest-progress"><span id="quest-count">Ситуация 1 из 4</span><span>Два ответа в каждой истории</span></div>
+        <div class="quest-progress"><span id="quest-count" role="status" aria-live="polite" aria-atomic="true">Ситуация 1 из 4</span><span>Два ответа в каждой истории</span></div>
         <p class="form-hint">Выберите приемлемую границу и удобный способ обсуждения. Здесь нет правильных ответов.</p>
         <div id="quest-errors" class="error-summary" tabindex="-1" hidden></div>
         <div id="quest-situations"></div>

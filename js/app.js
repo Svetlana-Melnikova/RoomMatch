@@ -22,6 +22,8 @@
   const progress = document.querySelector('[role="progressbar"]');
   let currentStage = 0;
   let attempted = false;
+  const completedStages = new Set();
+  const restoredActions = document.getElementById('restored-actions');
 
   const scenarioIds = ['nightNoise', 'dishes', 'unexpectedGuests', 'sharedFood'];
   const metadata = window.RoomMatchScenarios;
@@ -63,7 +65,10 @@
     try {
       if (profile.id !== 'user-local' || !window.RoomMatchMatching.validateProfile(profile).valid) return;
       const snapshot = JSON.stringify(profile);
-      if (snapshot === savedSnapshot && !storageWarning) return;
+      if (snapshot === savedSnapshot && !storageWarning) {
+        storageMessage('Завершённая анкета сохранена в этом браузере.');
+        return;
+      }
       window.localStorage.setItem(storageKey, snapshot);
       savedSnapshot = snapshot;
       storageMessage('Завершённая анкета сохранена в этом браузере.');
@@ -103,13 +108,16 @@
     }
     updatePriorities();
     savedSnapshot = JSON.stringify(readDraft());
+    [0, 1, 2].forEach(index => completedStages.add(index));
+    restoredActions.hidden = false;
     storageMessage('Анкета восстановлена в этом браузере. Все ответы доступны для редактирования; подбор можно открыть заново.');
     return true;
   }
 
   function noteUnsavedChanges() {
     if (savedSnapshot && !storageWarning) {
-      storageMessage('Изменения пока только в этой вкладке. Завершите анкету для сохранения; после обновления вернётся последняя сохранённая версия.');
+      if (JSON.stringify(readDraft()) === savedSnapshot) storageMessage('Анкета соответствует сохранённой версии в этом браузере.');
+      else storageMessage('Изменения пока только в этой вкладке. Завершите анкету для сохранения; после обновления вернётся последняя сохранённая версия.');
     }
   }
 
@@ -142,6 +150,8 @@
     questSummary.hidden = true;
     document.getElementById('priority-error').textContent = '';
     attempted = false;
+    completedStages.clear();
+    restoredActions.hidden = true;
     savedSnapshot = null;
     resultsScroll = 0;
     renderErrors({});
@@ -200,12 +210,17 @@
     }
   }
 
-  function invalidateResults() {
+  function invalidateResults(fromStage = 0) {
+    for (const index of [...completedStages]) {
+      if (index >= fromStage) completedStages.delete(index);
+    }
+    restoredActions.hidden = true;
     noteUnsavedChanges();
     const hadResults = selection !== null;
     clearResults();
     completion.hidden = true;
     if (hadResults) status.textContent = 'Ответы изменены. При следующем показе подбор будет выполнен заново.';
+    updateSteps();
   }
 
   function textList(items, className) {
@@ -244,6 +259,7 @@
       button.type = 'button';
       button.setAttribute('aria-label', `Подробнее: ${profile.displayName}`);
       button.addEventListener('click', () => {
+        completedStages.add(3);
         selectedCandidate = entry;
         selectedButton = button;
         resultsScroll = window.scrollY;
@@ -275,6 +291,7 @@
 
   function openResults(index, moveFocus) {
     if (!validateFullProfile(moveFocus)) { clearResults(); return; }
+    [0, 1, 2].forEach(stage => completedStages.add(stage));
     const user = readDraft();
     saveProfile(user);
     const snapshot = JSON.stringify(user);
@@ -468,6 +485,7 @@
       addCopy(agreements, result.agreementsDraft, 'Предложения к совместным договорённостям', true);
       reportContent.append(agreements);
       reportContent.hidden = false;
+      completedStages.add(4);
     } catch {
       reportContent.replaceChildren();
       reportContent.hidden = true;
@@ -519,7 +537,7 @@
           const text = document.createElement('span');
           text.textContent = option.label;
           control.addEventListener('change', () => {
-            invalidateResults();
+            invalidateResults(2);
             questControls[scenario.id][kind].forEach(input => {
               input.closest('label').classList.toggle('is-selected', input.checked);
             });
@@ -672,8 +690,22 @@
       status.textContent = 'Не удалось загрузить проверку анкеты. Обновите страницу и проверьте подключение js/matching.js.';
       return null;
     }
-    status.textContent = '';
-    return api.validateProfile(readDraft());
+    try {
+      const result = api.validateProfile(readDraft());
+      if (!result || typeof result.valid !== 'boolean' || !result.errors || typeof result.errors !== 'object') {
+        throw new Error('Invalid validation response');
+      }
+      status.textContent = '';
+      return result;
+    } catch {
+      clearResults();
+      for (const index of [...completedStages]) {
+        if (index >= 2) completedStages.delete(index);
+      }
+      updateSteps();
+      status.textContent = 'Не удалось проверить анкету из-за ошибки проверки. Ответы сохранены в этой вкладке. Повторите попытку; если ошибка повторяется, сообщите команде проекта.';
+      return null;
+    }
   }
 
   function renderErrors(errors) {
@@ -726,7 +758,7 @@
 
   checkboxes.forEach(control => {
     control.addEventListener('change', () => {
-      invalidateResults();
+      invalidateResults(1);
       const error = document.getElementById('priority-error');
       if (selectedPriorities().length > 2) {
         control.checked = false;
@@ -738,6 +770,27 @@
     });
   });
 
+  function stepAvailable(index) {
+    if (index === 0) return true;
+    if (index === 4) return Boolean(selection && selectedCandidate && selection.eligible.includes(selectedCandidate));
+    for (let previous = 0; previous < index; previous += 1) {
+      if (!completedStages.has(previous)) return false;
+    }
+    return true;
+  }
+
+  function updateSteps() {
+    links.forEach((link, index) => {
+      const done = completedStages.has(index);
+      const available = stepAvailable(index);
+      link.classList.toggle('is-complete', done);
+      link.setAttribute('aria-disabled', String(!available));
+      link.setAttribute('aria-label', `${stages[index].label}: ${index === currentStage ? 'текущий этап' : done ? 'завершён' : available ? 'доступен' : 'пока недоступен'}`);
+      link.tabIndex = available ? 0 : -1;
+      link.querySelector('.step-number').textContent = done ? '✓' : String(index + 1).padStart(2, '0');
+    });
+  }
+
   function showStage(index, moveFocus = true) {
     currentStage = index;
     screens.forEach((screen, position) => { screen.hidden = position !== index; });
@@ -745,6 +798,7 @@
       if (position === index) link.setAttribute('aria-current', 'step');
       else link.removeAttribute('aria-current');
     });
+    updateSteps();
     document.getElementById('stage-label').textContent = stages[index].label;
     document.getElementById('stage-count').textContent = `Этап ${index + 1} из ${stages.length}`;
     document.getElementById('progress-fill').style.width = `${(index + 1) / stages.length * 100}%`;
@@ -765,6 +819,7 @@
       return;
     }
     if (index > 2) { openResults(index, moveFocus); return; }
+    if (index === 2 && !completedStages.has(1) && currentStage !== 1) index = 1;
     if (index > 0) {
       attempted = true;
       if (!validateForm()) {
@@ -782,6 +837,8 @@
         return;
       }
     }
+    if (index >= 1) completedStages.add(0);
+    if (index === 2) completedStages.add(1);
     window.history.replaceState(null, '', `#${stages[index].id}`);
     showStage(index, moveFocus);
   }
@@ -811,6 +868,10 @@
   links.forEach((link, index) => {
     link.addEventListener('click', event => {
       event.preventDefault();
+      if (!stepAvailable(index)) {
+        status.textContent = 'Сначала завершите предыдущие этапы.';
+        return;
+      }
       navigate(index);
     });
   });
@@ -824,6 +885,15 @@
     if (currentStage === 0) return;
     if (currentStage === 2) { advanceQuest(); return; }
     navigate(currentStage === stages.length - 1 ? 3 : currentStage + 1);
+  });
+  document.getElementById('restored-results').addEventListener('click', () => navigate(3));
+  document.getElementById('restored-edit').addEventListener('click', () => {
+    navigate(0);
+    form.elements.namedItem('displayName').focus();
+  });
+  document.querySelector('.skip-link').addEventListener('click', event => {
+    event.preventDefault();
+    document.getElementById('main-content').focus();
   });
   document.getElementById('report-back').addEventListener('click', () => navigate(3));
   document.getElementById('report-back-bottom').addEventListener('click', () => navigate(3));
