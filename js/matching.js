@@ -1,383 +1,391 @@
 (function () {
   "use strict";
 
-  const HABITS = [
-    {
-      field: "sleepSchedule",
-      weight: 30,
-      values: ["early", "flexible", "late"],
-      title: "Режим сна",
-      labels: { early: "Ранний", flexible: "Гибкий", late: "Поздний" },
-      draft: "Обсудить, как учитывать разные режимы сна."
-    },
-    {
-      field: "cleanliness",
-      weight: 25,
-      values: ["relaxed", "regular", "strict"],
-      title: "Чистота",
-      labels: {
-        relaxed: "Спокойное отношение",
-        regular: "Регулярная уборка",
-        strict: "Очень важна чистота"
-      },
-      draft: "Обсудить удобный порядок уборки общих зон."
-    },
-    {
-      field: "noise",
-      weight: 25,
-      values: ["quiet", "moderate", "lively"],
-      title: "Шум",
-      labels: { quiet: "Тишина", moderate: "Умеренный шум", lively: "Оживлённо" },
-      draft: "Обсудить и записать удобное время для тишины."
-    },
-    {
-      field: "guests",
-      weight: 20,
-      values: ["rare", "sometimes", "often"],
-      title: "Гости",
-      labels: { rare: "Редко", sometimes: "Иногда", often: "Часто" },
-      draft: "Обсудить, как предупреждать друг друга о визитах гостей."
-    }
-  ];
-  const DISTRICTS = ["north", "center", "south", "east", "west"];
-  const SCENARIO_IDS = ["nightNoise", "dishes", "unexpectedGuests", "sharedFood"];
-  const RESOLUTIONS = ["direct", "rule", "later"];
-
-  // Формулировки вопросов и черновика согласованы обеими участницами; расчёты от них не зависят.
-  const SCENARIO_DRAFTS = {
-    nightNoise: "Обсудить и записать удобное время для тишины.",
-    dishes: "Обсудить, когда убирать посуду после еды.",
-    unexpectedGuests: "Обсудить, как предупреждать друг друга о визитах гостей.",
-    sharedFood: "Обсудить, какие продукты можно считать общими и как спрашивать разрешение."
+  const SCENARIO_IDS = ["mondayCleaning", "tuesdayGuests", "wednesdaySleep",
+    "thursdayWorkStudy", "fridayExpenses", "saturdayBelongings", "sundayConflicts"];
+  const ANSWER_LIMITS = {
+    bedtime: 4, wakeTime: 4, quietAfter: 6, cleaning: 4, dishes: 4,
+    guests: 4, overnightGuests: 4, homeWorkDays: 4, smokingTolerance: 4,
+    petTolerance: 5, foodModel: 4, personalItemsRule: 3
   };
-  const FALLBACK_DRAFTS = [
-    "Договориться, как обсуждать возникающие бытовые разногласия",
-    "Обсудить, как сообщать друг другу об изменении совместных планов"
+  const FACTOR_GROUPS = [
+    { id: "rhythm", label: "Режим дня", factors: ["bedtime", "wakeTime", "quietAfter"] },
+    { id: "houseRoutine", label: "Бытовые привычки",
+      factors: ["cleaning", "dishes", "guests", "overnightGuests", "homeWorkDays"] },
+    { id: "sharedRules", label: "Совместные правила", factors: ["foodModel", "personalItemsRule"] }
   ];
+  const FACTOR_FIELDS = FACTOR_GROUPS.flatMap(group => group.factors);
+  const PRIORITY_IDS = new Set(["budget", "district", "quiet", "cleaning", "guests",
+    "smoking", "pets", "personalItems"]);
+  const PROFILE_FIELDS = new Set(["schemaVersion", "id", "displayName", "age", "sex",
+    "preferredAgeMin", "preferredAgeMax", "preferredSex", "cityId", "districtSelection",
+    "budgetMin", "budgetMax", "bedtimeExact", "priorities", "scenarioAnswers", "aboutMe",
+    ...Object.keys(ANSWER_LIMITS)]);
+  const REQUIRED_FIELDS = [...PROFILE_FIELDS].filter(field => field !== "aboutMe");
+  const TENSION_PAIRS = {
+    mondayCleaning: new Set(["1-4"]),
+    tuesdayGuests: new Set(["2-3", "3-4"]),
+    wednesdaySleep: new Set(["1-3", "3-4"]),
+    thursdayWorkStudy: new Set(),
+    fridayExpenses: new Set(["2-4"]),
+    saturdayBelongings: new Set(["1-4", "3-4"]),
+    sundayConflicts: new Set()
+  };
+  const BLOCKER_TEXT = {
+    CITY_MISMATCH: "Не совпадают города",
+    DISTRICTS_DISJOINT: "Не совпадают выбранные районы",
+    BUDGET_DISJOINT: "Нет общего диапазона аренды",
+    AGE_USER_REJECTS_CANDIDATE: "Возраст кандидата вне выбранного диапазона",
+    AGE_CANDIDATE_REJECTS_USER: "Возраст пользователя вне диапазона кандидата",
+    SEX_USER_REJECTS_CANDIDATE: "Пол кандидата не подходит вашему предпочтению",
+    SEX_CANDIDATE_REJECTS_USER: "Ваш пол не подходит предпочтению кандидата"
+  };
+  const PRIORITY_TEXT = {
+    budget: "Для тебя важен бюджет: диапазоны различаются, но пересекаются.",
+    district: "Для тебя важен район: выбранные территории различаются, но пересекаются.",
+    quiet: "Для тебя важна тишина: выбранные часы различаются.",
+    cleaning: "Для тебя важна уборка: выбранная частота различается.",
+    guests: "Гости для тебя важны: вы указали разную частоту визитов.",
+    smoking: "Для тебя важно отношение к курению: предпочтения различаются.",
+    pets: "Для тебя важно отношение к животным: предпочтения различаются.",
+    personalItems: "Для тебя важны личные вещи: выбранные правила различаются."
+  };
 
   function isPlainObject(value) {
-    if (value === null || typeof value !== "object" || Array.isArray(value)) {
-      return false;
-    }
+    if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
     const prototype = Object.getPrototypeOf(value);
-    return prototype === null || Object.getPrototypeOf(prototype) === null;
+    return prototype === Object.prototype || prototype === null;
   }
 
-  function isValidBudget(value) {
-    return Number.isInteger(value) && value >= 5000 && value <= 100000 && value % 1000 === 0;
+  function setError(errors, path, message) {
+    Object.defineProperty(errors, path, { value: message, enumerable: true,
+      configurable: true, writable: true });
+  }
+
+  function integerInRange(value, minimum, maximum) {
+    return Number.isInteger(value) && value >= minimum && value <= maximum;
+  }
+
+  function exactTimeMatches(bedtime, value) {
+    if (value === null) return true;
+    if (typeof value !== "string" || !/^\d{2}:(00|30)$/.test(value)) return false;
+    const hour = Number(value.slice(0, 2));
+    if (hour > 23) return false;
+    const minute = hour * 60 + Number(value.slice(3));
+    if (bedtime === 1) return minute >= 360 && minute <= 1350;
+    if (bedtime === 2) return minute >= 1380 || minute <= 60;
+    if (bedtime === 3) return minute >= 90 && minute <= 330;
+    return false;
   }
 
   function validateProfile(profile) {
-    const errors = {};
     if (!isPlainObject(profile)) {
-      return { valid: false, errors: { profile: "Ожидается объект анкеты" } };
+      return { valid: false, errors: { $: "Ожидается объект анкеты" } };
     }
-
-    if (typeof profile.id !== "string" || profile.id.trim().length === 0) {
-      errors.id = "Укажите непустой идентификатор";
+    const errors = {};
+    for (const key of Object.keys(profile)) {
+      if (!PROFILE_FIELDS.has(key)) setError(errors, key, "Неизвестное поле анкеты");
+    }
+    for (const key of REQUIRED_FIELDS) {
+      if (!Object.hasOwn(profile, key)) setError(errors, key, "Заполните обязательное поле");
+    }
+    if (profile.schemaVersion !== 4) {
+      setError(errors, "schemaVersion", "Ожидается версия анкеты 4");
+    }
+    if (typeof profile.id !== "string" ||
+        (profile.id !== "user-local" && !/^candidate-(0[1-9]|[1-4]\d|50)$/.test(profile.id))) {
+      setError(errors, "id", "Укажите допустимый идентификатор анкеты");
     }
     if (typeof profile.displayName !== "string" ||
         profile.displayName.trim().length < 2 || profile.displayName.trim().length > 30) {
-      errors.displayName = "Введите псевдоним длиной 2–30 символов";
+      setError(errors, "displayName", "Введите псевдоним длиной 2–30 символов");
     }
-    if (!DISTRICTS.includes(profile.district)) {
-      errors.district = "Выберите район из допустимых значений";
+    if (!integerInRange(profile.age, 18, 100)) {
+      setError(errors, "age", "Укажите возраст от 18 до 100 лет");
     }
-
-    const budgetMessage = "Введите целую сумму от 5 000 до 100 000 ₽ с шагом 1 000 ₽";
-    if (!isValidBudget(profile.budgetMin)) {
-      errors.budgetMin = budgetMessage;
+    if (profile.sex !== "male" && profile.sex !== "female") {
+      setError(errors, "sex", "Укажите свой пол");
     }
-    if (!isValidBudget(profile.budgetMax)) {
-      errors.budgetMax = budgetMessage;
-    }
-    if (isValidBudget(profile.budgetMin) && isValidBudget(profile.budgetMax) &&
-        profile.budgetMin > profile.budgetMax) {
-      errors.budgetMin = "Минимальный бюджет не должен превышать максимальный";
-      errors.budgetMax = "Минимальный бюджет не должен превышать максимальный";
-    }
-
-    for (const habit of HABITS) {
-      if (!habit.values.includes(profile[habit.field])) {
-        errors[habit.field] = `Выберите допустимое значение для темы «${habit.title}»`;
+    for (const field of ["preferredAgeMin", "preferredAgeMax"]) {
+      if (!integerInRange(profile[field], 18, 100)) {
+        setError(errors, field, "Укажите допустимую границу возраста от 18 до 100 лет");
       }
     }
-
-    const priorities = profile.priorities;
-    if (!Array.isArray(priorities) || priorities.length > 2 ||
-        Array.from(priorities).some(field => !HABITS.some(habit => habit.field === field)) ||
-        new Set(priorities).size !== priorities.length) {
-      errors.priorities = "Выберите не больше двух разных тем из списка";
+    if (integerInRange(profile.preferredAgeMin, 18, 100) &&
+        integerInRange(profile.preferredAgeMax, 18, 100) &&
+        profile.preferredAgeMin > profile.preferredAgeMax) {
+      setError(errors, "preferredAgeMin", "Минимальный возраст не должен превышать максимальный");
+      setError(errors, "preferredAgeMax", "Максимальный возраст не должен быть меньше минимального");
+    }
+    if (!["male", "female", "any"].includes(profile.preferredSex)) {
+      setError(errors, "preferredSex", "Выберите предпочтительный пол соседа");
     }
 
+    const geo = Array.isArray(window.RoomMatchGeo) ? window.RoomMatchGeo : [];
+    const city = geo.find(item => item.id === profile.cityId);
+    if (!city) setError(errors, "cityId", "Выберите город из справочника");
+    const selection = profile.districtSelection;
+    if (!isPlainObject(selection)) {
+      setError(errors, "districtSelection", "Выберите районы или любой район города");
+    } else {
+      for (const key of Object.keys(selection)) {
+        if (key !== "mode" && key !== "districtIds") {
+          setError(errors, `districtSelection.${key}`, "Неизвестное поле выбора районов");
+        }
+      }
+      if (selection.mode !== "all" && selection.mode !== "selected") {
+        setError(errors, "districtSelection.mode", "Выберите режим поиска районов");
+      }
+      if (!Array.isArray(selection.districtIds)) {
+        setError(errors, "districtSelection.districtIds", "Укажите список районов");
+      } else {
+        const ids = selection.districtIds;
+        const activeIds = new Set(city?.divisions.filter(item => item.status === "active").map(item => item.id) || []);
+        if ((selection.mode === "all" && ids.length !== 0) ||
+            (selection.mode === "selected" && ids.length === 0) ||
+            ids.length > (city?.divisions.length || 0) ||
+            new Set(ids).size !== ids.length ||
+            Array.from({ length: ids.length }, (_, index) =>
+              !Object.hasOwn(ids, index) || typeof ids[index] !== "string" ||
+              !activeIds.has(ids[index])).some(Boolean)) {
+          setError(errors, "districtSelection.districtIds",
+            selection.mode === "selected" && ids.length === 0 ?
+              "Выберите хотя бы один район" : "Укажите допустимые районы выбранного города");
+        }
+      }
+    }
+    for (const field of ["budgetMin", "budgetMax"]) {
+      if (!integerInRange(profile[field], 5000, 700000)) {
+        setError(errors, field, "Введите целую сумму от 5 000 до 700 000 ₽");
+      }
+    }
+    if (integerInRange(profile.budgetMin, 5000, 700000) &&
+        integerInRange(profile.budgetMax, 5000, 700000) &&
+        profile.budgetMin > profile.budgetMax) {
+      setError(errors, "budgetMin", "Минимальный бюджет не должен превышать максимальный");
+      setError(errors, "budgetMax", "Максимальный бюджет не должен быть меньше минимального");
+    }
+    for (const [field, maximum] of Object.entries(ANSWER_LIMITS)) {
+      if (!integerInRange(profile[field], 1, maximum)) {
+        setError(errors, field, "Выберите допустимый ответ");
+      }
+    }
+    if (profile.guests === 1 && profile.overnightGuests !== 1) {
+      setError(errors, "overnightGuests", "Если гостей нет, ночёвки должны быть «Никогда»");
+    }
+    if (!Object.hasOwn(profile, "bedtimeExact") ||
+        (profile.bedtime === 4 ? profile.bedtimeExact !== null :
+          !exactTimeMatches(profile.bedtime, profile.bedtimeExact))) {
+      setError(errors, "bedtimeExact", "Укажите время с шагом 30 минут в выбранном интервале или null");
+    }
+    const priorities = profile.priorities;
+    if (!Array.isArray(priorities) || priorities.length > 3 ||
+        new Set(priorities).size !== priorities.length ||
+        Array.from({ length: priorities.length }, (_, index) =>
+          !Object.hasOwn(priorities, index) || !PRIORITY_IDS.has(priorities[index])).some(Boolean)) {
+      setError(errors, "priorities", "Выберите до трёх разных принципиальных условий");
+    }
     const answers = profile.scenarioAnswers;
     if (!isPlainObject(answers)) {
-      errors.scenarioAnswers = "Ответы на ситуации должны быть объектом";
+      setError(errors, "scenarioAnswers", "Ответы на семь историй должны быть объектом");
+    } else {
+      for (const key of Object.keys(answers)) {
+        if (!SCENARIO_IDS.includes(key)) {
+          setError(errors, `scenarioAnswers.${key}`, "Неизвестная история");
+        }
+      }
       for (const id of SCENARIO_IDS) {
-        errors[`scenarioAnswers.${id}.boundary`] = "Выберите вариант для этой ситуации";
-        errors[`scenarioAnswers.${id}.resolution`] = "Выберите способ обсуждения для этой ситуации";
-      }
-      return { valid: false, errors };
-    }
-
-    const schemaIssues = [];
-    if (Object.keys(answers).some(id => !SCENARIO_IDS.includes(id))) {
-      schemaIssues.push("Есть неизвестные ситуации");
-    }
-    for (const id of SCENARIO_IDS) {
-      const answer = answers[id];
-      if (!isPlainObject(answer)) {
-        errors[`scenarioAnswers.${id}.boundary`] = "Выберите вариант для этой ситуации";
-        errors[`scenarioAnswers.${id}.resolution`] = "Выберите способ обсуждения для этой ситуации";
-        continue;
-      }
-      if (Object.keys(answer).some(key => key !== "boundary" && key !== "resolution")) {
-        schemaIssues.push(`В ответе на ситуацию ${id} есть лишние поля`);
-      }
-      if (typeof answer.boundary !== "number" || ![0, 1, 2].includes(answer.boundary)) {
-        errors[`scenarioAnswers.${id}.boundary`] = "Выберите вариант для этой ситуации";
-      }
-      if (typeof answer.resolution !== "string" || !RESOLUTIONS.includes(answer.resolution)) {
-        errors[`scenarioAnswers.${id}.resolution`] = "Выберите способ обсуждения для этой ситуации";
+        if (!integerInRange(answers[id], 1, 4)) {
+          setError(errors, `scenarioAnswers.${id}`, "Выберите ответ");
+        }
       }
     }
-    if (schemaIssues.length > 0) {
-      errors.scenarioAnswers = schemaIssues.join("; ");
+    if (Object.hasOwn(profile, "aboutMe") &&
+        (typeof profile.aboutMe !== "string" || profile.aboutMe.length > 300)) {
+      setError(errors, "aboutMe", "Введите текст до 300 символов");
     }
     return { valid: Object.keys(errors).length === 0, errors };
   }
 
-  function assertValidProfile(profile, role) {
+  function profileError(code, details, extra) {
+    const error = new TypeError("Некорректная анкета");
+    error.code = code;
+    error.details = details;
+    if (extra) Object.assign(error, extra);
+    return error;
+  }
+
+  function assertValidRole(profile, role, candidateIndex) {
     const validation = validateProfile(profile);
+    const expectedId = role === "user" ? "user-local" : /^candidate-(0[1-9]|[1-4]\d|50)$/;
+    if (validation.valid && (role === "user" ? profile.id !== expectedId :
+        !expectedId.test(profile.id))) {
+      validation.valid = false;
+      setError(validation.errors, "id", "Недопустимый идентификатор для этой роли");
+    }
     if (!validation.valid) {
-      throw new TypeError(`Некорректный профиль ${role}: ${Object.keys(validation.errors).join(", ")}`);
+      throw profileError(role === "user" ? "INVALID_USER_PROFILE" : "INVALID_CANDIDATE_PROFILE",
+        validation.errors, candidateIndex === undefined ? undefined : { candidateIndex });
     }
   }
 
-  function assertProfileRoles(user, candidate) {
-    if (user.id !== "user-local" || candidate.id === "user-local" || candidate.id === user.id) {
-      throw new TypeError("Ожидаются профиль user-local и отдельный профиль кандидата");
+  function commonDistrictSelection(user, candidate) {
+    const left = user.districtSelection;
+    const right = candidate.districtSelection;
+    if (left.mode === "all" && right.mode === "all") {
+      return { mode: "all", districtIds: [] };
     }
+    const leftIds = left.mode === "all" ? null : new Set(left.districtIds);
+    const rightIds = right.mode === "all" ? null : new Set(right.districtIds);
+    const city = window.RoomMatchGeo.find(item => item.id === user.cityId);
+    return { mode: "selected", districtIds: city.divisions
+      .filter(item => item.status === "active" && (!leftIds || leftIds.has(item.id)) &&
+        (!rightIds || rightIds.has(item.id))).map(item => item.id) };
   }
 
-  function getScenario(id) {
-    const scenarios = window.RoomMatchScenarios;
-    const scenario = Array.isArray(scenarios) && scenarios.find(item => item.id === id);
-    if (!scenario || !Array.isArray(scenario.boundaryOptions) ||
-        !Array.isArray(scenario.resolutionOptions)) {
-      throw new Error(`Нет метаданных ситуации ${id}`);
+  function factor(field, first, second) {
+    if (first === second) return 1;
+    if (field === "bedtime" || field === "wakeTime") {
+      return first === 4 || second === 4 ? 0.5 : 1 - Math.abs(first - second) / 2;
     }
-    return scenario;
+    if (field === "quietAfter") {
+      return first === 6 || second === 6 ? 0.5 : 1 - Math.abs(first - second) / 4;
+    }
+    if (["cleaning", "dishes", "guests", "overnightGuests", "homeWorkDays"].includes(field)) {
+      return 1 - Math.abs(first - second) / 3;
+    }
+    if (field === "foodModel") {
+      if (first === 4 || second === 4) return 1;
+      return (first === 1 && second === 3) || (first === 3 && second === 1) ? 0 : 0.5;
+    }
+    return 0.5; // Different personalItemsRule answers.
   }
 
-  function optionLabel(options, value) {
-    const option = options.find(item => item.value === value);
-    if (!option || typeof option.label !== "string") {
-      throw new Error("Нет подписи для ответа на ситуацию");
-    }
-    return option.label;
+  function scenarioScore(id, userChoice, candidateChoice) {
+    if (userChoice === candidateChoice) return { score: 100, relation: "same" };
+    const pair = `${Math.min(userChoice, candidateChoice)}-${Math.max(userChoice, candidateChoice)}`;
+    return TENSION_PAIRS[id].has(pair) ? { score: 0, relation: "tension" } :
+      { score: 50, relation: "negotiable" };
+  }
+
+  function sameDistrictChoice(left, right) {
+    return left.mode === right.mode && left.districtIds.length === right.districtIds.length &&
+      left.districtIds.every(id => right.districtIds.includes(id));
+  }
+
+  function priorityWarnings(user, candidate) {
+    const differences = {
+      budget: user.budgetMin !== candidate.budgetMin || user.budgetMax !== candidate.budgetMax,
+      district: !sameDistrictChoice(user.districtSelection, candidate.districtSelection),
+      quiet: user.quietAfter !== candidate.quietAfter,
+      cleaning: user.cleaning !== candidate.cleaning,
+      guests: user.guests !== candidate.guests || user.overnightGuests !== candidate.overnightGuests,
+      smoking: user.smokingTolerance !== candidate.smokingTolerance,
+      pets: user.petTolerance !== candidate.petTolerance,
+      personalItems: user.personalItemsRule !== candidate.personalItemsRule
+    };
+    return user.priorities.filter(id => differences[id]).map(field => ({
+      field, text: field === "guests" && user.guests === candidate.guests ?
+        "Гости для тебя важны: ответы о ночёвках различаются." : PRIORITY_TEXT[field]
+    }));
   }
 
   function calculateValidated(user, candidate) {
-    const blockers = [];
-    if (user.district !== candidate.district) {
-      blockers.push("Не совпадает район");
+    const blockerCodes = [];
+    const commonDistrict = user.cityId === candidate.cityId ?
+      commonDistrictSelection(user, candidate) : null;
+    if (user.cityId !== candidate.cityId) {
+      blockerCodes.push("CITY_MISMATCH");
+    } else if (commonDistrict.mode === "selected" && commonDistrict.districtIds.length === 0) {
+      blockerCodes.push("DISTRICTS_DISJOINT");
     }
     if (Math.max(user.budgetMin, candidate.budgetMin) >
-        Math.min(user.budgetMax, candidate.budgetMax)) {
-      blockers.push("Нет общего диапазона бюджета");
+        Math.min(user.budgetMax, candidate.budgetMax)) blockerCodes.push("BUDGET_DISJOINT");
+    if (candidate.age < user.preferredAgeMin || candidate.age > user.preferredAgeMax) {
+      blockerCodes.push("AGE_USER_REJECTS_CANDIDATE");
     }
-    if (blockers.length > 0) {
+    if (user.age < candidate.preferredAgeMin || user.age > candidate.preferredAgeMax) {
+      blockerCodes.push("AGE_CANDIDATE_REJECTS_USER");
+    }
+    if (user.preferredSex !== "any" && user.preferredSex !== candidate.sex) {
+      blockerCodes.push("SEX_USER_REJECTS_CANDIDATE");
+    }
+    if (candidate.preferredSex !== "any" && candidate.preferredSex !== user.sex) {
+      blockerCodes.push("SEX_CANDIDATE_REJECTS_USER");
+    }
+    const blockers = blockerCodes.map(code => BLOCKER_TEXT[code]);
+    if (blockerCodes.length > 0) {
       return {
-        candidateId: candidate.id,
-        eligible: false,
-        score: null,
-        habitScore: null,
-        scenarioScore: null,
-        habitsBreakdown: [],
-        scenarioBreakdown: [],
-        matches: [],
-        conflicts: [],
-        priorityWarnings: [],
-        discussionPoints: [],
-        agreementsDraft: [],
-        blockers
+        candidateId: candidate.id, eligible: false, score: null, habitScore: null,
+        scenarioScore: null, blockerCodes, blockers, commonBudget: null,
+        commonDistrictSelection: null, categoryScores: [], habitsBreakdown: [],
+        scenarioBreakdown: [], preferenceDifferences: [], priorityWarnings: []
       };
     }
-
-    const habitsBreakdown = [];
-    const scenarioBreakdown = [];
-    const matches = [];
-    const conflicts = [];
-    const priorityWarnings = [];
-    const priorityQuestions = [];
-    const regularQuestions = [];
-    const priorityDrafts = [];
-    const regularDrafts = [];
-    let earnedTotal = 0;
-
-    for (const habit of HABITS) {
-      const userValue = user[habit.field];
-      const candidateValue = candidate[habit.field];
-      const factor = 1 - Math.abs(habit.values.indexOf(userValue) -
-        habit.values.indexOf(candidateValue)) / 2;
-      const earned = habit.weight * factor;
-      earnedTotal += earned;
-      habitsBreakdown.push({ field: habit.field, weight: habit.weight, factor, earned,
-        userValue, candidateValue });
-
-      if (factor === 1) {
-        matches.push(`По теме «${habit.title}» совпадают ответы: «${habit.labels[userValue]}».`);
-        continue;
-      }
-
-      const difference = `у тебя «${habit.labels[userValue]}», у кандидата «${habit.labels[candidateValue]}»`;
-      conflicts.push(`По теме «${habit.title}» ответы различаются: ${difference}.`);
-      const question = `Как согласовать ожидания по теме «${habit.title}»: ${difference}?`;
-      const userPriority = user.priorities.includes(habit.field);
-      const candidatePriority = candidate.priorities.includes(habit.field);
-      if (userPriority || candidatePriority) {
-        const owner = userPriority && candidatePriority ? "для вас обоих" :
-          userPriority ? "для тебя" : "для кандидата";
-        priorityWarnings.push(`Тема «${habit.title}» важна ${owner}; ответы различаются: ${difference}.`);
-        priorityQuestions.push(question);
-        priorityDrafts.push(habit.draft);
-      } else {
-        regularQuestions.push(question);
-        regularDrafts.push(habit.draft);
-      }
-    }
-    const habitScore = Math.round(earnedTotal);
-    let scenarioTotal = 0;
-
-    for (const id of SCENARIO_IDS) {
-      const scenario = getScenario(id);
-      const userAnswer = user.scenarioAnswers[id];
-      const candidateAnswer = candidate.scenarioAnswers[id];
-      const boundaryFactor = 1 - Math.abs(userAnswer.boundary - candidateAnswer.boundary) / 2;
-      const resolutionFactor = userAnswer.resolution === candidateAnswer.resolution ? 1 : 0.5;
-      const situationScore = 100 * (0.7 * boundaryFactor + 0.3 * resolutionFactor);
-      scenarioTotal += situationScore;
-      scenarioBreakdown.push({
-        id,
-        userBoundary: userAnswer.boundary,
-        candidateBoundary: candidateAnswer.boundary,
-        userResolution: userAnswer.resolution,
-        candidateResolution: candidateAnswer.resolution,
-        boundaryFactor,
-        resolutionFactor,
-        score: situationScore
-      });
-
-      if (boundaryFactor === 1 && resolutionFactor === 1) {
-        matches.push(`В ситуации «${scenario.title}» совпадают граница и способ обсуждения.`);
-        continue;
-      }
-
-      const differences = [];
-      const questionDetails = [];
-      if (boundaryFactor < 1) {
-        const userBoundary = optionLabel(scenario.boundaryOptions, userAnswer.boundary);
-        const candidateBoundary = optionLabel(scenario.boundaryOptions, candidateAnswer.boundary);
-        differences.push(`границы: у тебя «${userBoundary}», у кандидата «${candidateBoundary}»`);
-        questionDetails.push(`твоя граница — «${userBoundary}», граница кандидата — «${candidateBoundary}»`);
-      }
-      if (resolutionFactor < 1) {
-        const userResolution = optionLabel(scenario.resolutionOptions, userAnswer.resolution);
-        const candidateResolution = optionLabel(scenario.resolutionOptions, candidateAnswer.resolution);
-        differences.push(`способы обсуждения: у тебя «${userResolution}», у кандидата «${candidateResolution}»`);
-        questionDetails.push(`твой способ обсуждения — «${userResolution}», способ кандидата — «${candidateResolution}»`);
-      }
-      const detail = differences.join("; ");
-      conflicts.push(`В ситуации «${scenario.title}» различаются ${detail}.`);
-      regularQuestions.push(`В ситуации «${scenario.title}» ${questionDetails.join("; ")}. ` +
-        "Как вам договориться о приемлемом для обоих варианте?");
-      regularDrafts.push(SCENARIO_DRAFTS[id]);
-    }
-
-    const scenarioScore = Math.round(scenarioTotal / SCENARIO_IDS.length);
-    const score = Math.round(0.7 * habitScore + 0.3 * scenarioScore);
-    const discussionPoints = [];
-    for (const question of [...priorityQuestions, ...regularQuestions]) {
-      if (!discussionPoints.includes(question) && discussionPoints.length < 6) {
-        discussionPoints.push(question);
-      }
-    }
-    if (discussionPoints.length === 0) {
-      discussionPoints.push("Как будем согласовывать правила, если планы изменятся?");
-    }
-
-    const agreementsDraft = [];
-    for (const proposal of [...priorityDrafts, ...regularDrafts]) {
-      if (!agreementsDraft.includes(proposal) && agreementsDraft.length < 4) {
-        agreementsDraft.push(proposal);
-      }
-    }
-    for (const proposal of FALLBACK_DRAFTS) {
-      if (agreementsDraft.length >= 2) break;
-      agreementsDraft.push(proposal);
-    }
-
+    const habitsBreakdown = FACTOR_FIELDS.map(field => ({
+      field, userValue: user[field], candidateValue: candidate[field],
+      factor: factor(field, user[field], candidate[field])
+    }));
+    const habitScore = Math.round(100 * habitsBreakdown.reduce((total, item) => total + item.factor, 0) / 10);
+    const categoryScores = FACTOR_GROUPS.map(group => ({
+      id: group.id, label: group.label,
+      score: Math.round(100 * group.factors.reduce((total, field) =>
+        total + habitsBreakdown.find(item => item.field === field).factor, 0) / group.factors.length),
+      factors: [...group.factors]
+    }));
+    const scenarioBreakdown = SCENARIO_IDS.map(id => ({
+      id, userChoice: user.scenarioAnswers[id], candidateChoice: candidate.scenarioAnswers[id],
+      ...scenarioScore(id, user.scenarioAnswers[id], candidate.scenarioAnswers[id])
+    }));
+    const scenarioIndex = Math.round(scenarioBreakdown.reduce((total, item) => total + item.score, 0) / 7);
+    const preferenceDifferences = ["smokingTolerance", "petTolerance"]
+      .filter(field => user[field] !== candidate[field]).map(field => ({
+        field, userValue: user[field], candidateValue: candidate[field]
+      }));
     return {
-      candidateId: candidate.id,
-      eligible: true,
-      score,
-      habitScore,
-      scenarioScore,
-      habitsBreakdown,
-      scenarioBreakdown,
-      matches,
-      conflicts,
-      priorityWarnings,
-      discussionPoints,
-      agreementsDraft,
-      blockers: []
+      candidateId: candidate.id, eligible: true,
+      score: Math.round(0.7 * habitScore + 0.3 * scenarioIndex),
+      habitScore, scenarioScore: scenarioIndex, blockerCodes: [], blockers: [],
+      commonBudget: { min: Math.max(user.budgetMin, candidate.budgetMin),
+        max: Math.min(user.budgetMax, candidate.budgetMax) },
+      commonDistrictSelection: commonDistrict,
+      categoryScores, habitsBreakdown, scenarioBreakdown, preferenceDifferences,
+      priorityWarnings: priorityWarnings(user, candidate)
     };
   }
 
   function calculateCompatibility(user, candidate) {
-    assertValidProfile(user, "пользователя");
-    assertValidProfile(candidate, "кандидата");
-    assertProfileRoles(user, candidate);
+    assertValidRole(user, "user");
+    assertValidRole(candidate, "candidate");
     return calculateValidated(user, candidate);
   }
 
   function evaluateCandidates(user, candidates) {
-    assertValidProfile(user, "пользователя");
-    if (user.id !== "user-local") {
-      throw new TypeError("Идентификатор пользователя должен быть user-local");
-    }
+    assertValidRole(user, "user");
     if (!Array.isArray(candidates)) {
-      throw new TypeError("Кандидаты должны быть массивом");
+      throw profileError("INVALID_CANDIDATES", { $: "Ожидается массив кандидатов" });
     }
-
+    for (let candidateIndex = 0; candidateIndex < candidates.length; candidateIndex += 1) {
+      assertValidRole(candidates[candidateIndex], "candidate", candidateIndex);
+    }
     const seenIds = new Set();
     for (const candidate of candidates) {
-      assertValidProfile(candidate, "кандидата");
-      if (candidate.id === "user-local" || seenIds.has(candidate.id)) {
-        throw new TypeError("Идентификаторы кандидатов должны быть уникальными и отличаться от user-local");
+      if (seenIds.has(candidate.id)) {
+        const error = new TypeError("Повторяется идентификатор кандидата");
+        error.code = "DUPLICATE_CANDIDATE_ID";
+        error.candidateId = candidate.id;
+        throw error;
       }
       seenIds.add(candidate.id);
     }
-
     const eligible = [];
     const excluded = [];
     for (const candidate of candidates) {
       const entry = { profile: candidate, result: calculateValidated(user, candidate) };
-      if (entry.result.eligible) {
-        eligible.push(entry);
-      } else {
-        excluded.push(entry);
-      }
+      (entry.result.eligible ? eligible : excluded).push(entry);
     }
-    eligible.sort((left, right) => {
-      if (left.result.score !== right.result.score) {
-        return right.result.score - left.result.score;
-      }
-      if (left.profile.id < right.profile.id) return -1;
-      if (left.profile.id > right.profile.id) return 1;
-      return 0;
-    });
+    eligible.sort((left, right) => right.result.score - left.result.score ||
+      (left.profile.id < right.profile.id ? -1 : left.profile.id > right.profile.id ? 1 : 0));
     return { eligible, excluded };
   }
 
