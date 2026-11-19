@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/roommatch-integration.json", import.meta.url), "utf8"));
-const PROFILE_KEY = "roommatch.profile.v4";
-const FAVORITES_KEY = "roommatch.favorites.v4";
+const PROFILE_KEY = "roommatch.profile.v5";
+const FAVORITES_KEY = "roommatch.favorites.v5";
 
 function plain(value) {
   return JSON.parse(JSON.stringify(value));
@@ -95,6 +95,29 @@ test("saveProfile persists only canonical permitted fields and restores after a 
   assert.deepEqual(plain(second.window.RoomMatchStorage.loadProfile()), fixture.storageExamples.loadSuccess);
 });
 
+test("preliminary profile with null quest answers persists under v5 only", () => {
+  const backing = memoryStorage([["roommatch.profile.v4", "legacy"]]);
+  const { context } = setup(backing);
+  const user = { ...fixture.user, scenarioAnswers: null };
+  assert.deepEqual(invoke(context, "window.RoomMatchStorage.saveProfile(input.user)", { user }),
+    { ok: true });
+  assert.equal(JSON.parse(backing.values.get(PROFILE_KEY)).scenarioAnswers, null);
+  assert.equal(backing.values.get("roommatch.profile.v4"), "legacy");
+  assert.equal(context.window.RoomMatchStorage.loadProfile().profile.scenarioAnswers, null);
+  assert.deepEqual(plain(context.window.RoomMatchStorage.clearAll()), { ok: true });
+  assert.equal(backing.values.get("roommatch.profile.v4"), "legacy");
+});
+
+test("contact-like pseudonyms cannot be saved as a profile", () => {
+  const { context, backing } = setup();
+  for (const displayName of ["a@b.ru", "https://example.org", "+7 999 123-45-67"]) {
+    const user = { ...fixture.user, displayName };
+    assert.equal(invoke(context, "window.RoomMatchStorage.saveProfile(input.user)", { user }).code,
+      "INVALID");
+    assert.equal(backing.values.has(PROFILE_KEY), false);
+  }
+});
+
 test("aboutMe is omitted, while unexpected contact and result fields are rejected without overwrite", () => {
   const { context, backing } = setup();
   assert.deepEqual(invoke(context, "window.RoomMatchStorage.saveProfile(input.user)"), { ok: true });
@@ -114,7 +137,7 @@ test("invalid role, missing answers, wrong schema and noncanonical nested fields
     { ...fixture.user, id: "candidate-01" },
     { ...fixture.user, schemaVersion: 3 },
     { ...fixture.user, bedtimeExact: undefined },
-    { ...fixture.user, scenarioAnswers: { ...fixture.user.scenarioAnswers, mondayCleaning: undefined } },
+    { ...fixture.user, scenarioAnswers: { ...fixture.user.scenarioAnswers, mondayMissedCleaning: undefined } },
     { ...fixture.user, districtSelection: { ...fixture.user.districtSelection, contact: "x" } }
   ];
   for (const user of variants) {
@@ -134,8 +157,8 @@ test("loadProfile distinguishes broken JSON, old version and invalid stored fiel
     ["{}", fixture.storageExamples.loadLegacy],
     [JSON.stringify({ ...fixture.user, age: 17 }), fixture.storageExamples.loadInvalidProfile],
     [JSON.stringify({ ...fixture.user, contacts: ["hidden"] }), fixture.storageExamples.loadInvalidProfile],
-    [JSON.stringify(fixture.user), fixture.storageExamples.loadInvalidProfile],
-    [JSON.stringify({ ...fixture.user, schemaVersion: 5 }), fixture.storageExamples.loadInvalidProfile],
+    [JSON.stringify({ ...fixture.user, schemaVersion: 4 }), fixture.storageExamples.loadLegacy],
+    [JSON.stringify({ ...fixture.user, schemaVersion: 6 }), fixture.storageExamples.loadInvalidProfile],
     ["null", fixture.storageExamples.loadInvalidProfile],
     ["[]", fixture.storageExamples.loadInvalidProfile]
   ];
@@ -160,19 +183,19 @@ test("deleteProfile removes only the current profile key", () => {
 });
 
 test("loadFavorites preserves first occurrences, reports stale IDs and performs no repair write", () => {
-  const raw = JSON.stringify(["candidate-01", "candidate-99", "candidate-02",
-    "candidate-01", "candidate-99", "candidate-02"]);
+  const raw = JSON.stringify(["candidate-01", "candidate-9999", "candidate-02",
+    "candidate-01", "candidate-9999", "candidate-02"]);
   const backing = memoryStorage([[FAVORITES_KEY, raw]]);
   const { context } = setup(backing);
   assert.deepEqual(plain(context.window.RoomMatchStorage.loadFavorites()),
-    { ok: true, ids: ["candidate-01", "candidate-02"], removedIds: ["candidate-99"] });
+    { ok: true, ids: ["candidate-01", "candidate-02"], removedIds: ["candidate-9999"] });
   assert.equal(backing.values.get(FAVORITES_KEY), raw);
   assert.deepEqual(backing.operations, [["get", FAVORITES_KEY]]);
 });
 
 test("setFavorite writes canonical IDs, keeps order, removes and rejects unknown candidates", () => {
   const backing = memoryStorage([[FAVORITES_KEY,
-    JSON.stringify(["candidate-01", "candidate-99", "candidate-02", "candidate-01"])]]);
+    JSON.stringify(["candidate-01", "candidate-9999", "candidate-02", "candidate-01"])]]);
   const { context } = setup(backing);
   assert.deepEqual(plain(context.window.RoomMatchStorage.setFavorite("candidate-01", true)),
     { ok: true, ids: ["candidate-01", "candidate-02"] });
@@ -183,7 +206,7 @@ test("setFavorite writes canonical IDs, keeps order, removes and rejects unknown
     { ok: true, ids: ["candidate-02", "candidate-03"] });
   const unchanged = backing.values.get(FAVORITES_KEY);
   for (const selected of [true, false]) {
-    assert.deepEqual(plain(context.window.RoomMatchStorage.setFavorite("candidate-99", selected)),
+    assert.deepEqual(plain(context.window.RoomMatchStorage.setFavorite("candidate-9999", selected)),
       fixture.storageExamples.setFavoriteUnknownId);
     assert.equal(backing.values.get(FAVORITES_KEY), unchanged);
   }

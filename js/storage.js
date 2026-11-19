@@ -1,16 +1,17 @@
 (function () {
   "use strict";
 
-  const PROFILE_KEY = "roommatch.profile.v4";
-  const FAVORITES_KEY = "roommatch.favorites.v4";
+  const PROFILE_KEY = "roommatch.profile.v5";
+  const FAVORITES_KEY = "roommatch.favorites.v5";
   const PROFILE_FIELDS = [
     "schemaVersion", "id", "displayName", "age", "sex", "preferredAgeMin",
     "preferredAgeMax", "preferredSex", "cityId", "districtSelection", "budgetMin",
     "budgetMax", "bedtime", "bedtimeExact", "wakeTime", "quietAfter", "cleaning",
     "dishes", "guests", "overnightGuests", "homeWorkDays", "smokingTolerance",
-    "petTolerance", "foodModel", "personalItemsRule", "priorities", "scenarioAnswers"
+    "petTolerance", "foodModel", "personalItemsRule", "housingFormat",
+    "moveInTiming", "priorities", "scenarioAnswers"
   ];
-  const CANDIDATE_ID = /^candidate-(0[1-9]|[1-4]\d|50)$/;
+  const CANDIDATE_ID = /^candidate-(?:0[1-9]|[1-9]\d|[1-9]\d{2}|1\d{3}|20[0-4]\d|2050)$/;
   const MESSAGES = {
     INVALID_PROFILE_INPUT: "Анкета содержит недопустимые поля.",
     INVALID_STORED_PROFILE: "Сохранённая анкета не прошла проверку.",
@@ -66,7 +67,7 @@
       } else if (field === "priorities") {
         result[field] = [...profile[field]];
       } else if (field === "scenarioAnswers") {
-        result[field] = { ...profile[field] };
+        result[field] = profile[field] === null ? null : { ...profile[field] };
       } else {
         result[field] = profile[field];
       }
@@ -108,7 +109,7 @@
     }
     if (profile && typeof profile === "object" && !Array.isArray(profile) &&
         (!Object.hasOwn(profile, "schemaVersion") ||
-          (Number.isInteger(profile.schemaVersion) && profile.schemaVersion < 4))) {
+          (Number.isInteger(profile.schemaVersion) && profile.schemaVersion < 5))) {
       return error("OLD_SCHEMA", MESSAGES.OLD_SCHEMA);
     }
     if (!profile || typeof profile !== "object" || Array.isArray(profile) ||
@@ -131,7 +132,7 @@
     try {
       const catalog = window.RoomMatchData;
       const matching = window.RoomMatchMatching;
-      if (!Array.isArray(catalog) || catalog.length !== 50 || !matching ||
+      if (!Array.isArray(catalog) || catalog.length !== 2050 || !matching ||
           typeof matching.validateProfile !== "function") return null;
       const ids = new Set();
       for (const candidate of catalog) {

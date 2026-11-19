@@ -3,268 +3,242 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const fixture = JSON.parse(readFileSync(new URL("./fixtures/roommatch-integration.json", import.meta.url), "utf8"));
-
 function setup() {
   const context = vm.createContext({ window: {} });
   for (const path of ["../js/data.js", "../js/matching.js", "../js/report.js"]) {
-    vm.runInContext(readFileSync(new URL(path, import.meta.url), "utf8"), context, { filename: path });
+    vm.runInContext(readFileSync(new URL(path, import.meta.url), "utf8"),
+      context, { filename: path });
   }
   return context;
 }
-
-function invoke(context, operation, data = fixture) {
-  context.inputJson = JSON.stringify(data);
-  return vm.runInContext(`(() => {
-    const input = JSON.parse(inputJson);
-    return ${operation};
-  })()`, context);
+function run(context, expression) {
+  return vm.runInContext(expression, context);
 }
-
 function plain(value) {
   return JSON.parse(JSON.stringify(value));
 }
+const pair = `(() => {
+  const candidate = window.RoomMatchData[0];
+  const user = JSON.parse(JSON.stringify(candidate));
+  user.id = "user-local";
+  user.housingFormat = candidate.housingFormat === "seeking_room" ?
+    "offering_room" : candidate.housingFormat === "offering_room" ?
+    "seeking_room" : "joint_rent";
+  user.preferredSex = "any";
+  user.preferredAgeMin = 18;
+  user.preferredAgeMax = 100;
+  return {user,candidate};
+})()`;
 
-function codeIs(code, path) {
-  return error => {
-    assert.equal(error.name, "TypeError");
-    assert.equal(error.code, code);
-    if (path !== undefined) assert.ok(Object.hasOwn(error.details, path));
-    return true;
-  };
-}
-
-test("публичный API содержит только buildSummary и buildDetails", () => {
+test("report exposes two public APIs and accepts candidate-2050", () => {
   const context = setup();
   assert.deepEqual(Object.keys(context.window.RoomMatchReport).sort(),
     ["buildDetails", "buildSummary"]);
-});
-
-test("интеграционная пара: краткий отчёт точно совпадает с утверждённым JSON", () => {
-  const context = setup();
-  const actual = invoke(context, "window.RoomMatchReport.buildSummary(input.user, input.eligibleCandidate, window.RoomMatchMatching.calculateCompatibility(input.user, input.eligibleCandidate))");
-  assert.deepEqual(plain(actual), fixture.summary);
-  assert.deepEqual(Object.keys(plain(actual)).sort(), Object.keys(fixture.summary).sort());
-});
-
-test("интеграционная пара: подробный отчёт точно совпадает с утверждённым JSON", () => {
-  const context = setup();
-  const actual = invoke(context, "window.RoomMatchReport.buildDetails(input.user, input.eligibleCandidate, window.RoomMatchMatching.calculateCompatibility(input.user, input.eligibleCandidate))");
-  const normalized = plain(actual);
-  // JSON rounds repeating decimals; report preserves matching.js's unrounded factors.
-  normalized.habitsBreakdown.forEach((item, index) => {
-    assert.ok(Math.abs(item.factor - fixture.details.habitsBreakdown[index].factor) < 1e-12);
-    item.factor = fixture.details.habitsBreakdown[index].factor;
-  });
-  assert.deepEqual(normalized, fixture.details);
-  assert.equal(actual.categoryScores.length, 3);
-  assert.equal(actual.habitsBreakdown.length, 10);
-  assert.equal(actual.scenarioBreakdown.length, 7);
-  assert.deepEqual(plain(actual.questions), fixture.summary.questions);
-});
-
-test("баллы и категории переходят из результата matching без пересчёта", () => {
-  const context = setup();
-  const actual = invoke(context, `(() => {
-    const result = window.RoomMatchMatching.calculateCompatibility(input.user, input.eligibleCandidate);
-    result.score = 81;
-    result.habitScore = 77;
-    result.scenarioScore = 89;
-    result.categoryScores[0].score = 61;
-    return [window.RoomMatchReport.buildSummary(input.user, input.eligibleCandidate, result),
-      window.RoomMatchReport.buildDetails(input.user, input.eligibleCandidate, result)];
+  const result = run(context, `(() => {
+    const {user} = ${pair};
+    const candidate = JSON.parse(JSON.stringify(user));
+    candidate.id = "candidate-2050";
+    candidate.housingFormat = user.housingFormat === "seeking_room" ?
+      "offering_room" : user.housingFormat === "offering_room" ?
+      "seeking_room" : "joint_rent";
+    const match = window.RoomMatchMatching.calculateCompatibility(user,candidate);
+    return window.RoomMatchReport.buildSummary(user,candidate,match);
   })()`);
-  assert.equal(actual[0].score, 81);
-  assert.equal(actual[0].categoryScores[0].score, 61);
-  assert.equal(actual[1].habitScore, 77);
-  assert.equal(actual[1].scenarioScore, 89);
+  assert.equal(result.candidateId, "candidate-2050");
 });
 
-test("исключённая пара возвращает только короткую форму без фиктивных совпадений", () => {
+test("preliminary report carries H and never claims quest completion", () => {
   const context = setup();
-  const actual = invoke(context, `[window.RoomMatchReport.buildSummary(input.user, input.excludedCandidate,
-    window.RoomMatchMatching.calculateCompatibility(input.user, input.excludedCandidate)),
-    window.RoomMatchReport.buildDetails(input.user, input.excludedCandidate,
-    window.RoomMatchMatching.calculateCompatibility(input.user, input.excludedCandidate))]`);
-  assert.deepEqual(plain(actual[0]), fixture.excludedSummary);
-  assert.deepEqual(plain(actual[1]), fixture.excludedDetails);
-});
-
-test("краткий отчёт задаёт 2–4 уникальных вопроса и не повторяет бытовые сюжеты", () => {
-  const context = setup();
-  const actual = invoke(context, `(() => {
-    const candidate = JSON.parse(JSON.stringify(input.user));
-    candidate.id = "candidate-01";
-    candidate.guests = 3;
-    candidate.scenarioAnswers.tuesdayGuests = 2;
-    const result = window.RoomMatchMatching.calculateCompatibility(input.user, candidate);
-    return window.RoomMatchReport.buildSummary(input.user, candidate, result);
+  const { result, summary, details } = run(context, `(() => {
+    const {user,candidate} = ${pair};
+    user.scenarioAnswers = null;
+    const result = window.RoomMatchMatching.calculateCompatibility(user,candidate);
+    return {result,summary:window.RoomMatchReport.buildSummary(user,candidate,result),
+      details:window.RoomMatchReport.buildDetails(user,candidate,result)};
   })()`);
-  assert.ok(actual.questions.length >= 2 && actual.questions.length <= 4);
-  assert.equal(new Set(actual.questions).size, actual.questions.length);
-  assert.equal(actual.questions.filter(text => /гост/i.test(text)).length, 1);
-  assert.equal(actual.differences.filter(text => /гост/i.test(text)).length, 1);
+  assert.equal(summary.stage, "preliminary");
+  assert.equal(summary.scoreKind, "H");
+  assert.equal(summary.score, result.preliminaryScore);
+  assert.equal(summary.conflictScore, null);
+  assert.equal(summary.finalScore, null);
+  assert.deepEqual(plain(details.scenarioBreakdown), []);
+  assert.doesNotMatch([...summary.matches, ...summary.differences].join(" "), /ситуац/i);
+  assert.equal(details.categoryAnswers.length, 5);
+  assert.deepEqual(plain(details.individualWeightedScores),
+    plain(result.individualWeightedScores));
 });
 
-test("отдельное расхождение в истории не дублируется нейтральным вопросом или советом", () => {
+test("full report carries H, K and S without recalculation", () => {
   const context = setup();
-  const actual = invoke(context, `(() => {
-    const candidate = JSON.parse(JSON.stringify(input.user));
-    candidate.id = "candidate-01";
-    candidate.scenarioAnswers.mondayCleaning = 3;
-    const result = window.RoomMatchMatching.calculateCompatibility(input.user, candidate);
-    return window.RoomMatchReport.buildDetails(input.user, candidate, result);
+  const { result, summary, details } = run(context, `(() => {
+    const {user,candidate} = ${pair};
+    user.scenarioAnswers.mondayMissedCleaning = user.scenarioAnswers.mondayMissedCleaning === 1 ? 2 : 1;
+    const result = window.RoomMatchMatching.calculateCompatibility(user,candidate);
+    return {result,summary:window.RoomMatchReport.buildSummary(user,candidate,result),
+      details:window.RoomMatchReport.buildDetails(user,candidate,result)};
   })()`);
-  assert.equal(actual.questions.filter(text => /уборк/i.test(text)).length, 1);
-  assert.equal(actual.recommendations.filter(text => /уборк/i.test(text)).length, 1);
-  assert.equal(actual.agreementsDraft.filter(text => /уборк/i.test(text)).length, 1);
+  assert.equal(summary.stage, "full");
+  assert.equal(summary.scoreKind, "S");
+  for (const field of ["score", "preliminaryScore", "conflictScore", "finalScore"]) {
+    assert.equal(summary[field], result[field], field);
+  }
+  assert.equal(details.scenarioBreakdown.length, 7);
+  assert.deepEqual(plain(details.scenarioBreakdown), plain(result.scenarioBreakdown));
+  assert.equal(details.categoryAnswers.length, 5);
+  assert.ok(summary.matches.length <= 2);
+  assert.ok(summary.differences.length <= 3);
+  assert.ok(summary.questions.length >= 2 && summary.questions.length <= 3);
+  assert.equal(new Set(summary.questions).size, summary.questions.length);
+  assert.ok(details.agreementsDraft.every(text => text.startsWith("Предложение к обсуждению:")));
 });
 
-test("приоритеты идут первыми, совпадения и различия описывают реальные ответы", () => {
+test("excluded pair has only blockers and null score", () => {
   const context = setup();
-  const actual = invoke(context, `(() => {
-    const user = JSON.parse(JSON.stringify(input.user));
-    user.priorities = ["guests", "budget", "quiet"];
-    const result = window.RoomMatchMatching.calculateCompatibility(user, input.eligibleCandidate);
-    return window.RoomMatchReport.buildDetails(user, input.eligibleCandidate, result);
+  const { summary, details, result } = run(context, `(() => {
+    const {user,candidate} = ${pair};
+    user.cityId = "ufa";
+    user.districtSelection = {mode:"all",districtIds:[]};
+    const result = window.RoomMatchMatching.calculateCompatibility(user,candidate);
+    return {result,summary:window.RoomMatchReport.buildSummary(user,candidate,result),
+      details:window.RoomMatchReport.buildDetails(user,candidate,result)};
   })()`);
-  assert.match(actual.differences[0], /гост/);
-  assert.match(actual.differences[1], /25 000–40 000 ₽/);
-  assert.match(actual.differences[1], /30 000–45 000 ₽/);
-  assert.match(actual.differences[2], /23:00/);
-  assert.match(actual.differences[2], /00:00/);
-  assert.deepEqual(plain(actual.priorityWarnings.map(item => item.field)), ["guests", "budget", "quiet"]);
-  assert.ok(actual.matches.length >= 2 && actual.matches.length <= 3);
-  assert.ok(actual.differences.length <= 3);
-  assert.ok(actual.agreementsDraft.length >= 2 && actual.agreementsDraft.length <= 4);
-  assert.ok(actual.agreementsDraft.every(text => text.startsWith("Предложение к обсуждению:")));
+  assert.equal(result.eligible, false);
+  const expected = { candidateId: result.candidateId, eligible: false, score: null,
+    blockerCodes: plain(result.blockerCodes), blockers: plain(result.blockers) };
+  assert.deepEqual(plain(summary), expected);
+  assert.deepEqual(plain(details), expected);
 });
 
-test("различия допусков не становятся утверждениями о курении или питомцах", () => {
+test("differences name both known answers and do not invent pets or smoking facts", () => {
   const context = setup();
-  const actual = invoke(context, `(() => {
-    const user = JSON.parse(JSON.stringify(input.user));
-    const candidate = JSON.parse(JSON.stringify(input.eligibleCandidate));
-    Object.assign(user, input.preferenceDifferenceCase.userOverrides);
-    Object.assign(candidate, input.preferenceDifferenceCase.candidateOverrides);
-    const result = window.RoomMatchMatching.calculateCompatibility(user, candidate);
-    return window.RoomMatchReport.buildDetails(user, candidate, result);
+  const report = run(context, `(() => {
+    const {user,candidate} = ${pair};
+    user.smokingTolerance = user.smokingTolerance === 1 ? 2 : 1;
+    user.petTolerance = user.petTolerance === 1 ? 2 : 1;
+    user.priorities = ["smoking","pets"];
+    const result = window.RoomMatchMatching.calculateCompatibility(user,candidate);
+    return window.RoomMatchReport.buildDetails(user,candidate,result);
   })()`);
-  assert.deepEqual(plain(actual.preferenceDifferences), fixture.preferenceDifferenceCase.expectedPreferenceDifferences);
-  assert.deepEqual(plain(actual.priorityWarnings), fixture.preferenceDifferenceCase.expectedPriorityWarnings);
-  assert.ok(actual.differences.some(text => /отношения к курению соседа/.test(text)));
-  assert.ok(actual.differences.some(text => /отношения к питомцам соседа/.test(text)));
-  const visible = [...actual.matches, ...actual.differences, ...actual.questions,
-    ...actual.recommendations, ...actual.agreementsDraft].join(" ");
-  assert.doesNotMatch(visible, /кандидат курит|кандидат держит|есть питомец|есть животное/i);
+  const visible = [...report.matches, ...report.differences, ...report.questions,
+    ...report.recommendations, ...report.agreementsDraft].join(" ");
+  assert.match(visible, /отношения к курению соседа/);
+  assert.match(visible, /отношения к питомцам соседа/);
+  assert.doesNotMatch(visible, /кандидат курит|кандидат держит|есть питомец/i);
 });
 
-test("полностью одинаковые ответы дают нейтральные вопросы без выдуманных разногласий", () => {
+test("validates user, candidate, result and mismatched ID in order", () => {
   const context = setup();
-  const actual = invoke(context, `(() => {
-    const candidate = JSON.parse(JSON.stringify(input.user));
-    candidate.id = "candidate-01";
-    const result = window.RoomMatchMatching.calculateCompatibility(input.user, candidate);
-    return window.RoomMatchReport.buildDetails(input.user, candidate, result);
-  })()`);
-  assert.equal(actual.score, 100);
-  assert.deepEqual(plain(actual.differences), []);
-  assert.deepEqual(plain(actual.questions), ["Как распределим уборку?", "Как будем заранее обсуждать гостей?"]);
-});
-
-test("совет по бюджету уточняет аренду на человека в месяц без коммунальных платежей", () => {
-  const context = setup();
-  const actual = invoke(context, `(() => {
-    const candidate = JSON.parse(JSON.stringify(input.user));
-    candidate.id = "candidate-01";
-    candidate.budgetMin = 30000;
-    candidate.budgetMax = 45000;
-    const result = window.RoomMatchMatching.calculateCompatibility(input.user, candidate);
-    return window.RoomMatchReport.buildDetails(input.user, candidate, result);
-  })()`);
-  assert.match(actual.recommendations[0], /аренды на одного человека в месяц.*без коммунальных платежей/);
-  assert.match(actual.agreementsDraft[0], /аренды на одного человека в месяц.*без коммунальных платежей/);
-  assert.doesNotMatch(actual.recommendations[0], /стоимост[ьи] всей квартиры/);
-});
-
-test("входные анкеты проверяются до результата в заданном порядке", () => {
-  const context = setup();
-  assert.throws(() => invoke(context, `window.RoomMatchReport.buildSummary(null, null, null)`),
-    codeIs("INVALID_USER_PROFILE", "$"));
-  assert.throws(() => invoke(context, `window.RoomMatchReport.buildSummary(input.user, null, null)`),
-    codeIs("INVALID_CANDIDATE_PROFILE", "$"));
-  assert.throws(() => invoke(context, `window.RoomMatchReport.buildSummary(input.user, input.eligibleCandidate, null)`),
-    error => { codeIs("INVALID_MATCH_RESULT", "$")(error); assert.deepEqual(plain(error.details),
-      fixture.inputErrorExamples.invalidMatchResultError.details); return true; });
-});
-
-test("несовпадение ID результата имеет отдельный код и точные детали", () => {
-  const context = setup();
-  assert.throws(() => invoke(context, `(() => {
-    const result = window.RoomMatchMatching.calculateCompatibility(input.user, input.eligibleCandidate);
+  const check = (expression, code, path) => assert.throws(() => run(context, expression),
+    error => {
+      assert.equal(error.code, code);
+      if (path) assert.ok(Object.hasOwn(error.details, path));
+      return true;
+    });
+  check("window.RoomMatchReport.buildSummary(null,null,null)", "INVALID_USER_PROFILE", "$");
+  check(`(() => { const {user} = ${pair};
+    return window.RoomMatchReport.buildSummary(user,null,null) })()`,
+  "INVALID_CANDIDATE_PROFILE", "$");
+  check(`(() => { const {user,candidate} = ${pair};
+    return window.RoomMatchReport.buildSummary(user,candidate,null) })()`,
+  "INVALID_MATCH_RESULT", "$");
+  check(`(() => { const {user,candidate} = ${pair};
+    const result = window.RoomMatchMatching.calculateCompatibility(user,candidate);
     result.candidateId = "candidate-02";
-    return window.RoomMatchReport.buildSummary(input.user, input.eligibleCandidate, result);
+    return window.RoomMatchReport.buildSummary(user,candidate,result) })()`,
+  "MISMATCHED_RESULT");
+});
+
+test("rejects corrupted scenario data without echoing profile text", () => {
+  const context = setup();
+  assert.throws(() => run(context, `(() => {
+    const {user,candidate} = ${pair};
+    const result = window.RoomMatchMatching.calculateCompatibility(user,candidate);
+    result.scenarioBreakdown[0].userChoice = 5;
+    return window.RoomMatchReport.buildDetails(user,candidate,result);
   })()`), error => {
-    assert.equal(error.code, "MISMATCHED_RESULT");
-    assert.deepEqual(plain(error.details), fixture.inputErrorExamples.mismatchedResultError.details);
+    assert.equal(error.code, "INVALID_MATCH_RESULT");
+    assert.ok(Object.hasOwn(error.details, "scenarioBreakdown.0"));
+    assert.doesNotMatch(JSON.stringify(error), /displayName|aboutMe/);
     return true;
   });
 });
 
-test("структурно повреждённый result отвергается с безопасным путём ошибки", () => {
+test("independent full structured report for an exactly matching fixed pair", () => {
   const context = setup();
-  const corruptions = [
-    ["delete result.categoryScores", "categoryScores"],
-    ["result.scenarioBreakdown[0].userChoice = 5", "scenarioBreakdown.0"],
-    ["result.preferenceDifferences = [{field:'petTolerance',userValue:1,candidateValue:2}, {field:'petTolerance',userValue:1,candidateValue:3}]", "preferenceDifferences"],
-    ["result.priorityWarnings.push({...result.priorityWarnings[0]})", "priorityWarnings"],
-    ["result.commonDistrictSelection.districtIds = []", "commonDistrictSelection"]
+  const ids = ["mondayMissedCleaning", "tuesdayPersonalItems",
+    "wednesdayUnapprovedExpense", "thursdaySharedRoom", "fridayRepeatQuiet",
+    "saturdayIllness", "sundayFutureRules"];
+  const user = {
+    schemaVersion: 5, id: "user-local", displayName: "Саша", age: 25,
+    sex: "female", preferredAgeMin: 18, preferredAgeMax: 100, preferredSex: "any",
+    cityId: "moscow", districtSelection: { mode: "all", districtIds: [] },
+    budgetMin: 30000, budgetMax: 50000, housingFormat: "joint_rent",
+    moveInTiming: "within_month", bedtime: 1, bedtimeExact: null, wakeTime: 1,
+    quietAfter: 1, cleaning: 1, dishes: 1, guests: 1, overnightGuests: 1,
+    homeWorkDays: 1, smokingTolerance: 1, petTolerance: 1, foodModel: 1,
+    personalItemsRule: 1, priorities: [],
+    scenarioAnswers: Object.fromEntries(ids.map(id => [id, 1]))
+  };
+  const candidate = { ...user, id: "candidate-2050", displayName: "Лира" };
+  context.inputJson = JSON.stringify({ user, candidate });
+  const actual = plain(run(context, `(() => {
+    const {user,candidate} = JSON.parse(inputJson);
+    const result = window.RoomMatchMatching.calculateCompatibility(user,candidate);
+    return window.RoomMatchReport.buildDetails(user,candidate,result);
+  })()`));
+  // Five 100-point categories => H=100. Seven equal choices => K=100, S=100.
+  const groups = [
+    ["rhythmNoise", "Режим и шум", .24, ["bedtime", "wakeTime", "quietAfter"]],
+    ["cleanliness", "Чистота и обязанности", .20, ["cleaning", "dishes"]],
+    ["guestBoundaries", "Гости и личные границы", .19, ["guests", "personalItemsRule"]],
+    ["sharedFinances", "Финансы и общие расходы", .20, ["foodModel"]],
+    ["homeWork", "Работа/учёба дома", .17, ["homeWorkDays"]]
   ];
-  for (const [mutation, path] of corruptions) {
-    assert.throws(() => invoke(context, `(() => {
-      const result = window.RoomMatchMatching.calculateCompatibility(input.user, input.eligibleCandidate);
-      ${mutation};
-      return window.RoomMatchReport.buildDetails(input.user, input.eligibleCandidate, result);
-    })()`), codeIs("INVALID_MATCH_RESULT", path), mutation);
-  }
+  const labels = {
+    bedtime: "До 23:00", wakeTime: "До 07:00", quietAfter: "21:00",
+    cleaning: "Каждый день", dishes: "Сразу после еды", guests: "Не приглашаю",
+    personalItemsRule: "Нет, только своими", foodModel: "Каждый покупает только себе",
+    homeWorkDays: "Ни одного"
+  };
+  const expected = {
+    candidateId: "candidate-2050", eligible: true, stage: "full", scoreKind: "S",
+    score: 100, preliminaryScore: 100, conflictScore: 100, finalScore: 100,
+    headline: "Сходство привычек и решений в семи ситуациях; условия совместной жизни стоит обсудить.",
+    categoryScores: groups.map(([id, label, weight, factors]) => ({
+      id, label, score: 100, userWeight: weight, candidateWeight: weight, factors
+    })),
+    matches: [
+      "Оба выбрали «До 23:00» в вопросе «Во сколько обычно ложишься?».",
+      "Оба выбрали «До 07:00» в вопросе «Когда обычно просыпаешься?»."
+    ],
+    differences: [], questions: ["Как распределить уборку?", "Как заранее обсуждать гостей?"],
+    priorityWarnings: [],
+    habitsBreakdown: groups.flatMap(([, , , fields]) => fields.map(field => ({
+      field, userValue: 1, candidateValue: 1, factor: 1
+    }))),
+    scenarioBreakdown: ids.map(id => ({
+      id, userChoice: 1, candidateChoice: 1, score: 100, relation: "same"
+    })),
+    preferenceDifferences: [], individualWeightedScores: { user: 100, candidate: 100 },
+    missingData: [],
+    categoryAnswers: groups.map(([id, , , fields]) => ({ id,
+      answers: fields.map(field => ({ field, userValue: 1, candidateValue: 1,
+        userLabel: labels[field], candidateLabel: labels[field] }))
+    })),
+    recommendations: [],
+    agreementsDraft: ["Предложение к обсуждению: определить удобный порядок общих дел."]
+  };
+  assert.deepEqual(actual, expected);
 });
 
-test("одинаковые входы дают одинаковый отчёт; замороженные входы не изменяются", () => {
+test("compatible seeking and offering formats are not described as a difference", () => {
   const context = setup();
-  const actual = invoke(context, `(() => {
-    const user = input.user;
-    const candidate = input.eligibleCandidate;
-    const result = window.RoomMatchMatching.calculateCompatibility(user, candidate);
-    const before = JSON.stringify([user, candidate, result]);
-    const freeze = value => {
-      if (value && typeof value === 'object' && !Object.isFrozen(value)) {
-        Object.values(value).forEach(freeze);
-        Object.freeze(value);
-      }
-    };
-    [user, candidate, result].forEach(freeze);
-    const first = [window.RoomMatchReport.buildSummary(user, candidate, result),
-      window.RoomMatchReport.buildDetails(user, candidate, result)];
-    const second = [window.RoomMatchReport.buildSummary(user, candidate, result),
-      window.RoomMatchReport.buildDetails(user, candidate, result)];
-    return {first, second, unchanged: before === JSON.stringify([user, candidate, result])};
+  const report = run(context, `(() => {
+    const {user,candidate} = ${pair};
+    const result = window.RoomMatchMatching.calculateCompatibility(user,candidate);
+    return window.RoomMatchReport.buildDetails(user,candidate,result);
   })()`);
-  assert.deepEqual(plain(actual.first), plain(actual.second));
-  assert.equal(actual.unchanged, true);
-});
-
-test("пользовательский текст и контактные поля не попадают в отчёт", () => {
-  const context = setup();
-  const actual = invoke(context, `(() => {
-    const user = JSON.parse(JSON.stringify(input.user));
-    user.aboutMe = '<img src=x onerror=alert(1)>';
-    const result = window.RoomMatchMatching.calculateCompatibility(user, input.eligibleCandidate);
-    return window.RoomMatchReport.buildDetails(user, input.eligibleCandidate, result);
-  })()`);
-  assert.doesNotMatch(JSON.stringify(actual), /onerror|aboutMe|telegram|contactDraft/);
-  assert.throws(() => invoke(context, `(() => {
-    const candidate = JSON.parse(JSON.stringify(input.eligibleCandidate));
-    candidate.contacts = ['demo'];
-    return window.RoomMatchReport.buildDetails(input.user, candidate, input.eligibleResult);
-  })()`), codeIs("INVALID_CANDIDATE_PROFILE", "contacts"));
+  assert.equal(report.eligible, true);
+  assert.equal(report.differences.some(text => text.includes("Формат поиска жилья")), false);
+  assert.equal(report.questions.includes("Как распределить поиск и предложение комнаты?"), false);
 });

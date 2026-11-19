@@ -2247,183 +2247,204 @@ window.RoomMatchQuestions = {
         "label": "Да, заранее договоримся о списке общих вещей"
       }
     ]
+  },
+  "housingFormat": {
+    "id": "housingFormat",
+    "label": "Формат поиска жилья",
+    "options": [
+      { "value": "seeking_room", "label": "Ищу комнату." },
+      { "value": "offering_room", "label": "Предлагаю комнату." },
+      { "value": "joint_rent", "label": "Хочу совместно арендовать квартиру." }
+    ]
+  },
+  "moveInTiming": {
+    "id": "moveInTiming",
+    "label": "Срок заселения",
+    "options": [
+      { "value": "asap", "label": "Как можно скорее." },
+      { "value": "within_month", "label": "В течение месяца." },
+      { "value": "within_three_months", "label": "В течение трёх месяцев." },
+      { "value": "later", "label": "Позже." },
+      { "value": "flexible", "label": "Гибкий срок." }
+    ]
   }
 };
 
 window.RoomMatchScenarios = [
   {
-    "id": "mondayCleaning",
+    "id": "mondayMissedCleaning",
     "day": "Понедельник",
-    "title": "Уборка",
-    "story": "Вы договорились убирать кухню по очереди. Сосед пропустил свою уборку, а завтра к тебе придёт друг. Что ты сделаешь?",
+    "title": "уборка",
+    "story": "Сосед пропустил очередь уборки и предлагает перенести её на завтра.",
     "options": [
       {
         "value": 1,
-        "label": "Попрошу соседа убрать кухню сегодня, как договаривались."
+        "label": "Напомнить о графике и попросить убрать сегодня."
       },
       {
         "value": 2,
-        "label": "Уберусь самостоятельно сейчас, а сосед возьмёт следующую очередь."
+        "label": "Согласовать новый срок."
       },
       {
         "value": 3,
-        "label": "Предложу пересмотреть график, чтобы каждому было удобнее."
+        "label": "Убрать сейчас и предложить обмен очередями."
       },
       {
         "value": 4,
-        "label": "Соглашусь на перенос уборки на 1–2 дня, если сосед предупредит заранее."
+        "label": "В первый раз не поднимать вопрос."
       }
     ]
   },
   {
-    "id": "tuesdayGuests",
+    "id": "tuesdayPersonalItems",
     "day": "Вторник",
-    "title": "Неожиданные гости",
-    "story": "Сейчас 23:40. Ты завтра встаёшь в 07:00, а сосед привёл двух друзей. Они разговаривают на кухне. Как ты поступишь?",
+    "title": "личные вещи",
+    "story": "Сосед взял зарядку без разрешения и вернул целой.",
     "options": [
       {
         "value": 1,
-        "label": "Попрошу завершить встречу до полуночи."
+        "label": "Требовать разрешения каждый раз."
       },
       {
         "value": 2,
-        "label": "Разрешу остаться, если они будут разговаривать тихо."
+        "label": "Согласовать список общих вещей."
       },
       {
         "value": 3,
-        "label": "Попрошу перенести встречу на другой день."
+        "label": "Допускать исключение при предупреждении."
       },
       {
         "value": 4,
-        "label": "Договорюсь, чтобы поздние гости в будущем приходили только после предупреждения, а сегодня попрошу соблюдать тишину."
+        "label": "Не возражать против такого использования."
       }
     ]
   },
   {
-    "id": "wednesdaySleep",
+    "id": "wednesdayUnapprovedExpense",
     "day": "Среда",
-    "title": "Разные режимы сна",
-    "story": "Ты ложишься в 23:00, а сосед обычно не спит до 02:00. Ночью он готовит еду, ходит по квартире и иногда разговаривает по телефону. Что предложишь?",
+    "title": "общие расходы",
+    "story": "Сосед без согласования купил кухонные средства за 1 500 ₽ и просит половину.",
     "options": [
       {
         "value": 1,
-        "label": "Установить общие часы тишины с 23:00 до 07:00."
+        "label": "Уточнить необходимость покупки."
       },
       {
         "value": 2,
-        "label": "Разрешить ночную активность, если использовать наушники и не шуметь на кухне."
+        "label": "Оплатить разово, далее согласовывать."
       },
       {
         "value": 3,
-        "label": "Не вводить общее расписание, а обсуждать только конкретные мешающие звуки."
+        "label": "Разделять только реально используемое."
       },
       {
         "value": 4,
-        "label": "Договориться о тихих часах только в рабочие дни."
+        "label": "Установить лимит общих трат."
       }
     ]
   },
   {
-    "id": "thursdayWorkStudy",
+    "id": "thursdaySharedRoom",
     "day": "Четверг",
-    "title": "Работа и учёба",
-    "story": "В 19:00 тебе нужно готовиться к экзамену. В это же время сосед проводит рабочий видеозвонок с включённым микрофоном. Как поступишь?",
+    "title": "общая комната",
+    "story": "Обоим одновременно нужно пользоваться общей комнатой.",
     "options": [
       {
         "value": 1,
-        "label": "Попрошу использовать наушники и говорить тише."
+        "label": "Договориться об очередности."
       },
       {
         "value": 2,
-        "label": "Предложу заранее согласовывать часы важных звонков и занятий."
+        "label": "Сравнить срочность дел."
       },
       {
         "value": 3,
-        "label": "На время звонка перейду в другую комнату, если это возможно."
+        "label": "Разделить пространство или снизить шум."
       },
       {
         "value": 4,
-        "label": "Предложу выделить отдельные тихие часы для учёбы и работы."
+        "label": "Установить расписание."
       }
     ]
   },
   {
-    "id": "fridayExpenses",
+    "id": "fridayRepeatQuiet",
     "day": "Пятница",
-    "title": "Общие расходы",
-    "story": "Сосед купил продукты для общей кухни на 1 500 ₽ и предлагает разделить сумму пополам. Вы заранее не обсуждали совместные покупки. Что выберешь?",
+    "title": "повторное нарушение",
+    "story": "Сосед повторно нарушил ранее согласованное правило тишины.",
     "options": [
       {
         "value": 1,
-        "label": "Общие покупки только по предварительной договорённости."
+        "label": "Напомнить о договорённости."
       },
       {
         "value": 2,
-        "label": "Создать общий бюджет на базовые продукты и заранее установить лимит."
+        "label": "Уточнить причину и пересмотреть правило."
       },
       {
         "value": 3,
-        "label": "Делить только те покупки, которыми оба действительно пользуются."
+        "label": "Зафиксировать правило и последствия."
       },
       {
         "value": 4,
-        "label": "Покупать продукты отдельно, а общими делать только бытовые расходники."
+        "label": "Допускать редкое предупреждённое исключение."
       }
     ]
   },
   {
-    "id": "saturdayBelongings",
+    "id": "saturdayIllness",
     "day": "Суббота",
-    "title": "Личные вещи",
-    "story": "Сосед взял твою кружку и зарядное устройство без разрешения, а затем вернул их. Для тебя это не очень удобно. Как договоришься на будущее?",
+    "title": "трудная неделя",
+    "story": "Сосед заболел и просит перенести уборку.",
     "options": [
       {
         "value": 1,
-        "label": "Любые личные вещи можно брать только после разрешения."
+        "label": "Помочь с последующим обменом."
       },
       {
         "value": 2,
-        "label": "Разрешить пользоваться заранее согласованным списком вещей."
+        "label": "Согласовать перенос."
       },
       {
         "value": 3,
-        "label": "Выделить отдельные общие вещи, остальные считать личными."
+        "label": "Найти другое распределение нагрузки."
       },
       {
         "value": 4,
-        "label": "Договориться, что мелкие вещи можно брать, но обязательно предупреждать."
+        "label": "Предложить соблюдать прежний график."
       }
     ]
   },
   {
-    "id": "sundayConflicts",
+    "id": "sundayFutureRules",
     "day": "Воскресенье",
-    "title": "Разрешение конфликтов",
-    "story": "За неделю накопились небольшие разногласия: уборка, шум и гости. Вы оба хотите сохранить нормальные отношения. Как удобнее обсудить проблемы?",
+    "title": "новые правила",
+    "story": "Нужно согласовать правила совместного проживания на следующий месяц.",
     "options": [
       {
         "value": 1,
-        "label": "Обсуждать каждую проблему сразу, не откладывая."
+        "label": "Записать договорённости."
       },
       {
         "value": 2,
-        "label": "Проводить короткий совместный разговор раз в неделю."
+        "label": "Проводить еженедельное обсуждение."
       },
       {
         "value": 3,
-        "label": "Сначала написать друг другу конкретные замечания, потом обсудить лично."
+        "label": "Возвращаться к правилам при проблеме."
       },
       {
         "value": 4,
-        "label": "Договариваться о правилах письменно, чтобы к ним можно было возвращаться."
+        "label": "Начать с трёх главных вопросов."
       }
     ]
   }
 ];
 
+// Все демонстрационные имена и анкеты вымышлены.
 window.RoomMatchData = [
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-01",
     "displayName": "Лира",
     "age": 25,
@@ -2456,18 +2477,20 @@ window.RoomMatchData = [
     "priorities": [
       "district"
     ],
+    "housingFormat": "seeking_room",
+    "moveInTiming": "asap",
     "scenarioAnswers": {
-      "mondayCleaning": 4,
-      "tuesdayGuests": 1,
-      "wednesdaySleep": 2,
-      "thursdayWorkStudy": 3,
-      "fridayExpenses": 4,
-      "saturdayBelongings": 1,
-      "sundayConflicts": 2
+      "mondayMissedCleaning": 1,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 3,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 2
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-02",
     "displayName": "Маяк",
     "age": 32,
@@ -2501,18 +2524,20 @@ window.RoomMatchData = [
       "quiet",
       "smoking"
     ],
+    "housingFormat": "offering_room",
+    "moveInTiming": "within_month",
     "scenarioAnswers": {
-      "mondayCleaning": 4,
-      "tuesdayGuests": 1,
-      "wednesdaySleep": 3,
-      "thursdayWorkStudy": 1,
-      "fridayExpenses": 3,
-      "saturdayBelongings": 1,
-      "sundayConflicts": 3
+      "mondayMissedCleaning": 3,
+      "tuesdayPersonalItems": 2,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 3,
+      "fridayRepeatQuiet": 2,
+      "saturdayIllness": 4,
+      "sundayFutureRules": 1
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-03",
     "displayName": "Сова",
     "age": 40,
@@ -2547,18 +2572,20 @@ window.RoomMatchData = [
       "pets",
       "district"
     ],
+    "housingFormat": "joint_rent",
+    "moveInTiming": "within_three_months",
     "scenarioAnswers": {
-      "mondayCleaning": 3,
-      "tuesdayGuests": 2,
-      "wednesdaySleep": 4,
-      "thursdayWorkStudy": 3,
-      "fridayExpenses": 2,
-      "saturdayBelongings": 1,
-      "sundayConflicts": 4
+      "mondayMissedCleaning": 3,
+      "tuesdayPersonalItems": 3,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 3,
+      "fridayRepeatQuiet": 1,
+      "saturdayIllness": 3,
+      "sundayFutureRules": 1
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-04",
     "displayName": "Риф",
     "age": 47,
@@ -2590,19 +2617,21 @@ window.RoomMatchData = [
     "foodModel": 2,
     "personalItemsRule": 2,
     "priorities": [],
+    "aboutMe": "Предпочитаю заранее договариваться о быте.",
+    "housingFormat": "seeking_room",
+    "moveInTiming": "later",
     "scenarioAnswers": {
-      "mondayCleaning": 3,
-      "tuesdayGuests": 2,
-      "wednesdaySleep": 2,
-      "thursdayWorkStudy": 1,
-      "fridayExpenses": 1,
-      "saturdayBelongings": 1,
-      "sundayConflicts": 1
-    },
-    "aboutMe": "Предпочитаю заранее договариваться о быте."
+      "mondayMissedCleaning": 4,
+      "tuesdayPersonalItems": 2,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 3,
+      "fridayRepeatQuiet": 1,
+      "saturdayIllness": 4,
+      "sundayFutureRules": 4
+    }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-05",
     "displayName": "Искра",
     "age": 54,
@@ -2635,18 +2664,20 @@ window.RoomMatchData = [
     "priorities": [
       "smoking"
     ],
+    "housingFormat": "offering_room",
+    "moveInTiming": "flexible",
     "scenarioAnswers": {
-      "mondayCleaning": 2,
-      "tuesdayGuests": 2,
-      "wednesdaySleep": 3,
-      "thursdayWorkStudy": 4,
-      "fridayExpenses": 4,
-      "saturdayBelongings": 1,
-      "sundayConflicts": 2
+      "mondayMissedCleaning": 3,
+      "tuesdayPersonalItems": 2,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 1,
+      "saturdayIllness": 4,
+      "sundayFutureRules": 1
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-06",
     "displayName": "Кедр",
     "age": 23,
@@ -2678,18 +2709,20 @@ window.RoomMatchData = [
       "pets",
       "district"
     ],
+    "housingFormat": "joint_rent",
+    "moveInTiming": "asap",
     "scenarioAnswers": {
-      "mondayCleaning": 2,
-      "tuesdayGuests": 3,
-      "wednesdaySleep": 4,
-      "thursdayWorkStudy": 2,
-      "fridayExpenses": 4,
-      "saturdayBelongings": 1,
-      "sundayConflicts": 3
+      "mondayMissedCleaning": 4,
+      "tuesdayPersonalItems": 4,
+      "wednesdayUnapprovedExpense": 2,
+      "thursdaySharedRoom": 4,
+      "fridayRepeatQuiet": 4,
+      "saturdayIllness": 4,
+      "sundayFutureRules": 2
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-07",
     "displayName": "Ветер",
     "age": 30,
@@ -2724,18 +2757,20 @@ window.RoomMatchData = [
       "quiet",
       "smoking"
     ],
+    "housingFormat": "seeking_room",
+    "moveInTiming": "within_month",
     "scenarioAnswers": {
-      "mondayCleaning": 1,
-      "tuesdayGuests": 3,
-      "wednesdaySleep": 1,
-      "thursdayWorkStudy": 4,
-      "fridayExpenses": 3,
-      "saturdayBelongings": 2,
-      "sundayConflicts": 4
+      "mondayMissedCleaning": 1,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 4,
+      "thursdaySharedRoom": 2,
+      "fridayRepeatQuiet": 1,
+      "saturdayIllness": 3,
+      "sundayFutureRules": 2
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-08",
     "displayName": "Мята",
     "age": 37,
@@ -2767,19 +2802,21 @@ window.RoomMatchData = [
     "foodModel": 3,
     "personalItemsRule": 3,
     "priorities": [],
+    "aboutMe": "Ценю удобный режим и открытый разговор.",
+    "housingFormat": "offering_room",
+    "moveInTiming": "within_three_months",
     "scenarioAnswers": {
-      "mondayCleaning": 1,
-      "tuesdayGuests": 3,
-      "wednesdaySleep": 3,
-      "thursdayWorkStudy": 2,
-      "fridayExpenses": 2,
-      "saturdayBelongings": 2,
-      "sundayConflicts": 2
-    },
-    "aboutMe": "Ценю удобный режим и открытый разговор."
+      "mondayMissedCleaning": 2,
+      "tuesdayPersonalItems": 3,
+      "wednesdayUnapprovedExpense": 4,
+      "thursdaySharedRoom": 4,
+      "fridayRepeatQuiet": 2,
+      "saturdayIllness": 1,
+      "sundayFutureRules": 1
+    }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-09",
     "displayName": "Комета",
     "age": 45,
@@ -2812,18 +2849,20 @@ window.RoomMatchData = [
     "priorities": [
       "district"
     ],
+    "housingFormat": "joint_rent",
+    "moveInTiming": "later",
     "scenarioAnswers": {
-      "mondayCleaning": 4,
-      "tuesdayGuests": 4,
-      "wednesdaySleep": 4,
-      "thursdayWorkStudy": 4,
-      "fridayExpenses": 1,
-      "saturdayBelongings": 2,
-      "sundayConflicts": 3
+      "mondayMissedCleaning": 1,
+      "tuesdayPersonalItems": 2,
+      "wednesdayUnapprovedExpense": 2,
+      "thursdaySharedRoom": 4,
+      "fridayRepeatQuiet": 2,
+      "saturdayIllness": 1,
+      "sundayFutureRules": 4
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-10",
     "displayName": "Лист",
     "age": 52,
@@ -2857,18 +2896,20 @@ window.RoomMatchData = [
       "quiet",
       "smoking"
     ],
+    "housingFormat": "seeking_room",
+    "moveInTiming": "flexible",
     "scenarioAnswers": {
-      "mondayCleaning": 4,
-      "tuesdayGuests": 4,
-      "wednesdaySleep": 1,
-      "thursdayWorkStudy": 3,
-      "fridayExpenses": 4,
-      "saturdayBelongings": 2,
-      "sundayConflicts": 4
+      "mondayMissedCleaning": 4,
+      "tuesdayPersonalItems": 3,
+      "wednesdayUnapprovedExpense": 2,
+      "thursdaySharedRoom": 3,
+      "fridayRepeatQuiet": 2,
+      "saturdayIllness": 1,
+      "sundayFutureRules": 2
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-11",
     "displayName": "Сфера",
     "age": 20,
@@ -2903,18 +2944,20 @@ window.RoomMatchData = [
       "pets",
       "district"
     ],
+    "housingFormat": "offering_room",
+    "moveInTiming": "asap",
     "scenarioAnswers": {
-      "mondayCleaning": 3,
-      "tuesdayGuests": 4,
-      "wednesdaySleep": 2,
-      "thursdayWorkStudy": 1,
-      "fridayExpenses": 3,
-      "saturdayBelongings": 2,
-      "sundayConflicts": 1
+      "mondayMissedCleaning": 3,
+      "tuesdayPersonalItems": 2,
+      "wednesdayUnapprovedExpense": 4,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 3,
+      "saturdayIllness": 4,
+      "sundayFutureRules": 4
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-12",
     "displayName": "Туман",
     "age": 28,
@@ -2943,19 +2986,21 @@ window.RoomMatchData = [
     "foodModel": 1,
     "personalItemsRule": 1,
     "priorities": [],
+    "aboutMe": "Люблю готовить и читать.",
+    "housingFormat": "joint_rent",
+    "moveInTiming": "within_month",
     "scenarioAnswers": {
-      "mondayCleaning": 3,
-      "tuesdayGuests": 1,
-      "wednesdaySleep": 4,
-      "thursdayWorkStudy": 3,
-      "fridayExpenses": 3,
-      "saturdayBelongings": 2,
-      "sundayConflicts": 2
-    },
-    "aboutMe": "Люблю готовить и читать."
+      "mondayMissedCleaning": 4,
+      "tuesdayPersonalItems": 3,
+      "wednesdayUnapprovedExpense": 4,
+      "thursdaySharedRoom": 3,
+      "fridayRepeatQuiet": 3,
+      "saturdayIllness": 1,
+      "sundayFutureRules": 3
+    }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-13",
     "displayName": "Заря",
     "age": 35,
@@ -2988,18 +3033,20 @@ window.RoomMatchData = [
     "priorities": [
       "smoking"
     ],
+    "housingFormat": "seeking_room",
+    "moveInTiming": "within_three_months",
     "scenarioAnswers": {
-      "mondayCleaning": 2,
-      "tuesdayGuests": 1,
-      "wednesdaySleep": 1,
-      "thursdayWorkStudy": 1,
-      "fridayExpenses": 2,
-      "saturdayBelongings": 2,
-      "sundayConflicts": 3
+      "mondayMissedCleaning": 2,
+      "tuesdayPersonalItems": 4,
+      "wednesdayUnapprovedExpense": 2,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 3,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 3
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-14",
     "displayName": "Иней",
     "age": 42,
@@ -3033,18 +3080,20 @@ window.RoomMatchData = [
       "pets",
       "district"
     ],
+    "housingFormat": "offering_room",
+    "moveInTiming": "later",
     "scenarioAnswers": {
-      "mondayCleaning": 2,
-      "tuesdayGuests": 1,
-      "wednesdaySleep": 2,
-      "thursdayWorkStudy": 3,
-      "fridayExpenses": 1,
-      "saturdayBelongings": 3,
-      "sundayConflicts": 4
+      "mondayMissedCleaning": 4,
+      "tuesdayPersonalItems": 3,
+      "wednesdayUnapprovedExpense": 2,
+      "thursdaySharedRoom": 2,
+      "fridayRepeatQuiet": 3,
+      "saturdayIllness": 4,
+      "sundayFutureRules": 4
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-15",
     "displayName": "Лавр",
     "age": 50,
@@ -3079,18 +3128,20 @@ window.RoomMatchData = [
       "quiet",
       "smoking"
     ],
+    "housingFormat": "joint_rent",
+    "moveInTiming": "flexible",
     "scenarioAnswers": {
-      "mondayCleaning": 1,
-      "tuesdayGuests": 2,
-      "wednesdaySleep": 3,
-      "thursdayWorkStudy": 2,
-      "fridayExpenses": 4,
-      "saturdayBelongings": 3,
-      "sundayConflicts": 1
+      "mondayMissedCleaning": 2,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 2,
+      "fridayRepeatQuiet": 4,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 1
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-16",
     "displayName": "Каскад",
     "age": 18,
@@ -3122,19 +3173,21 @@ window.RoomMatchData = [
     "foodModel": 2,
     "personalItemsRule": 2,
     "priorities": [],
+    "aboutMe": "Мне важны порядок и личное пространство.",
+    "housingFormat": "seeking_room",
+    "moveInTiming": "asap",
     "scenarioAnswers": {
-      "mondayCleaning": 1,
-      "tuesdayGuests": 2,
-      "wednesdaySleep": 1,
-      "thursdayWorkStudy": 4,
-      "fridayExpenses": 3,
-      "saturdayBelongings": 3,
-      "sundayConflicts": 3
-    },
-    "aboutMe": "Мне важны порядок и личное пространство."
+      "mondayMissedCleaning": 2,
+      "tuesdayPersonalItems": 4,
+      "wednesdayUnapprovedExpense": 2,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 4,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 4
+    }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-17",
     "displayName": "Гранат",
     "age": 25,
@@ -3167,18 +3220,20 @@ window.RoomMatchData = [
     "priorities": [
       "district"
     ],
+    "housingFormat": "offering_room",
+    "moveInTiming": "within_month",
     "scenarioAnswers": {
-      "mondayCleaning": 4,
-      "tuesdayGuests": 2,
-      "wednesdaySleep": 2,
-      "thursdayWorkStudy": 2,
-      "fridayExpenses": 2,
-      "saturdayBelongings": 3,
-      "sundayConflicts": 4
+      "mondayMissedCleaning": 1,
+      "tuesdayPersonalItems": 2,
+      "wednesdayUnapprovedExpense": 2,
+      "thursdaySharedRoom": 2,
+      "fridayRepeatQuiet": 1,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 2
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-18",
     "displayName": "Луна",
     "age": 33,
@@ -3210,18 +3265,20 @@ window.RoomMatchData = [
       "quiet",
       "smoking"
     ],
+    "housingFormat": "joint_rent",
+    "moveInTiming": "within_three_months",
     "scenarioAnswers": {
-      "mondayCleaning": 4,
-      "tuesdayGuests": 3,
-      "wednesdaySleep": 3,
-      "thursdayWorkStudy": 4,
-      "fridayExpenses": 2,
-      "saturdayBelongings": 3,
-      "sundayConflicts": 1
+      "mondayMissedCleaning": 2,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 1,
+      "saturdayIllness": 1,
+      "sundayFutureRules": 3
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-19",
     "displayName": "Волна",
     "age": 40,
@@ -3256,18 +3313,20 @@ window.RoomMatchData = [
       "pets",
       "district"
     ],
+    "housingFormat": "seeking_room",
+    "moveInTiming": "later",
     "scenarioAnswers": {
-      "mondayCleaning": 3,
-      "tuesdayGuests": 3,
-      "wednesdaySleep": 4,
-      "thursdayWorkStudy": 2,
-      "fridayExpenses": 1,
-      "saturdayBelongings": 3,
-      "sundayConflicts": 2
+      "mondayMissedCleaning": 3,
+      "tuesdayPersonalItems": 4,
+      "wednesdayUnapprovedExpense": 2,
+      "thursdaySharedRoom": 3,
+      "fridayRepeatQuiet": 4,
+      "saturdayIllness": 3,
+      "sundayFutureRules": 4
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-20",
     "displayName": "Клён",
     "age": 47,
@@ -3299,19 +3358,21 @@ window.RoomMatchData = [
     "foodModel": 3,
     "personalItemsRule": 3,
     "priorities": [],
+    "aboutMe": "Люблю спокойные вечера и прогулки.",
+    "housingFormat": "offering_room",
+    "moveInTiming": "flexible",
     "scenarioAnswers": {
-      "mondayCleaning": 3,
-      "tuesdayGuests": 3,
-      "wednesdaySleep": 2,
-      "thursdayWorkStudy": 1,
-      "fridayExpenses": 4,
-      "saturdayBelongings": 3,
-      "sundayConflicts": 3
-    },
-    "aboutMe": "Люблю спокойные вечера и прогулки."
+      "mondayMissedCleaning": 1,
+      "tuesdayPersonalItems": 3,
+      "wednesdayUnapprovedExpense": 1,
+      "thursdaySharedRoom": 4,
+      "fridayRepeatQuiet": 1,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 2
+    }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-21",
     "displayName": "Парус",
     "age": 55,
@@ -3344,18 +3405,20 @@ window.RoomMatchData = [
     "priorities": [
       "smoking"
     ],
+    "housingFormat": "joint_rent",
+    "moveInTiming": "asap",
     "scenarioAnswers": {
-      "mondayCleaning": 2,
-      "tuesdayGuests": 4,
-      "wednesdaySleep": 3,
-      "thursdayWorkStudy": 3,
-      "fridayExpenses": 3,
-      "saturdayBelongings": 4,
-      "sundayConflicts": 4
+      "mondayMissedCleaning": 3,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 2,
+      "fridayRepeatQuiet": 1,
+      "saturdayIllness": 1,
+      "sundayFutureRules": 1
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-22",
     "displayName": "Буква",
     "age": 23,
@@ -3389,18 +3452,20 @@ window.RoomMatchData = [
       "pets",
       "district"
     ],
+    "housingFormat": "seeking_room",
+    "moveInTiming": "within_month",
     "scenarioAnswers": {
-      "mondayCleaning": 2,
-      "tuesdayGuests": 4,
-      "wednesdaySleep": 4,
-      "thursdayWorkStudy": 1,
-      "fridayExpenses": 2,
-      "saturdayBelongings": 4,
-      "sundayConflicts": 1
+      "mondayMissedCleaning": 2,
+      "tuesdayPersonalItems": 4,
+      "wednesdayUnapprovedExpense": 2,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 4,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 3
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-23",
     "displayName": "Ландыш",
     "age": 30,
@@ -3435,18 +3500,20 @@ window.RoomMatchData = [
       "quiet",
       "smoking"
     ],
+    "housingFormat": "offering_room",
+    "moveInTiming": "within_three_months",
     "scenarioAnswers": {
-      "mondayCleaning": 1,
-      "tuesdayGuests": 4,
-      "wednesdaySleep": 1,
-      "thursdayWorkStudy": 3,
-      "fridayExpenses": 1,
-      "saturdayBelongings": 4,
-      "sundayConflicts": 2
+      "mondayMissedCleaning": 1,
+      "tuesdayPersonalItems": 3,
+      "wednesdayUnapprovedExpense": 2,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 4,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 4
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-24",
     "displayName": "Ручей",
     "age": 38,
@@ -3475,19 +3542,21 @@ window.RoomMatchData = [
     "foodModel": 1,
     "personalItemsRule": 1,
     "priorities": [],
+    "aboutMe": "Предпочитаю заранее договариваться о быте.",
+    "housingFormat": "joint_rent",
+    "moveInTiming": "later",
     "scenarioAnswers": {
-      "mondayCleaning": 1,
-      "tuesdayGuests": 1,
-      "wednesdaySleep": 3,
-      "thursdayWorkStudy": 1,
-      "fridayExpenses": 1,
-      "saturdayBelongings": 4,
-      "sundayConflicts": 4
-    },
-    "aboutMe": "Предпочитаю заранее договариваться о быте."
+      "mondayMissedCleaning": 4,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 4,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 4,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 3
+    }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-25",
     "displayName": "Север",
     "age": 45,
@@ -3520,18 +3589,20 @@ window.RoomMatchData = [
     "priorities": [
       "district"
     ],
+    "housingFormat": "seeking_room",
+    "moveInTiming": "flexible",
     "scenarioAnswers": {
-      "mondayCleaning": 4,
-      "tuesdayGuests": 1,
-      "wednesdaySleep": 4,
-      "thursdayWorkStudy": 4,
-      "fridayExpenses": 4,
-      "saturdayBelongings": 4,
-      "sundayConflicts": 1
+      "mondayMissedCleaning": 4,
+      "tuesdayPersonalItems": 3,
+      "wednesdayUnapprovedExpense": 4,
+      "thursdaySharedRoom": 3,
+      "fridayRepeatQuiet": 2,
+      "saturdayIllness": 4,
+      "sundayFutureRules": 1
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-26",
     "displayName": "Блик",
     "age": 52,
@@ -3565,18 +3636,20 @@ window.RoomMatchData = [
       "quiet",
       "smoking"
     ],
+    "housingFormat": "offering_room",
+    "moveInTiming": "asap",
     "scenarioAnswers": {
-      "mondayCleaning": 4,
-      "tuesdayGuests": 1,
-      "wednesdaySleep": 1,
-      "thursdayWorkStudy": 2,
-      "fridayExpenses": 3,
-      "saturdayBelongings": 4,
-      "sundayConflicts": 2
+      "mondayMissedCleaning": 2,
+      "tuesdayPersonalItems": 2,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 2,
+      "saturdayIllness": 4,
+      "sundayFutureRules": 4
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-27",
     "displayName": "Коралл",
     "age": 21,
@@ -3611,18 +3684,20 @@ window.RoomMatchData = [
       "pets",
       "district"
     ],
+    "housingFormat": "joint_rent",
+    "moveInTiming": "within_month",
     "scenarioAnswers": {
-      "mondayCleaning": 3,
-      "tuesdayGuests": 2,
-      "wednesdaySleep": 2,
-      "thursdayWorkStudy": 4,
-      "fridayExpenses": 2,
-      "saturdayBelongings": 4,
-      "sundayConflicts": 3
+      "mondayMissedCleaning": 3,
+      "tuesdayPersonalItems": 2,
+      "wednesdayUnapprovedExpense": 2,
+      "thursdaySharedRoom": 4,
+      "fridayRepeatQuiet": 3,
+      "saturdayIllness": 4,
+      "sundayFutureRules": 2
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-28",
     "displayName": "Мост",
     "age": 28,
@@ -3654,19 +3729,21 @@ window.RoomMatchData = [
     "foodModel": 2,
     "personalItemsRule": 2,
     "priorities": [],
+    "aboutMe": "Ценю удобный режим и открытый разговор.",
+    "housingFormat": "seeking_room",
+    "moveInTiming": "within_three_months",
     "scenarioAnswers": {
-      "mondayCleaning": 3,
-      "tuesdayGuests": 2,
-      "wednesdaySleep": 4,
-      "thursdayWorkStudy": 2,
-      "fridayExpenses": 1,
-      "saturdayBelongings": 1,
-      "sundayConflicts": 4
-    },
-    "aboutMe": "Ценю удобный режим и открытый разговор."
+      "mondayMissedCleaning": 3,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 1,
+      "thursdaySharedRoom": 4,
+      "fridayRepeatQuiet": 2,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 2
+    }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-29",
     "displayName": "Пион",
     "age": 35,
@@ -3699,18 +3776,20 @@ window.RoomMatchData = [
     "priorities": [
       "smoking"
     ],
+    "housingFormat": "offering_room",
+    "moveInTiming": "later",
     "scenarioAnswers": {
-      "mondayCleaning": 2,
-      "tuesdayGuests": 2,
-      "wednesdaySleep": 1,
-      "thursdayWorkStudy": 4,
-      "fridayExpenses": 4,
-      "saturdayBelongings": 1,
-      "sundayConflicts": 1
+      "mondayMissedCleaning": 4,
+      "tuesdayPersonalItems": 2,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 2,
+      "fridayRepeatQuiet": 2,
+      "saturdayIllness": 3,
+      "sundayFutureRules": 3
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-30",
     "displayName": "Лис",
     "age": 43,
@@ -3742,18 +3821,20 @@ window.RoomMatchData = [
       "pets",
       "district"
     ],
+    "housingFormat": "joint_rent",
+    "moveInTiming": "flexible",
     "scenarioAnswers": {
-      "mondayCleaning": 2,
-      "tuesdayGuests": 3,
-      "wednesdaySleep": 2,
-      "thursdayWorkStudy": 3,
-      "fridayExpenses": 4,
-      "saturdayBelongings": 1,
-      "sundayConflicts": 2
+      "mondayMissedCleaning": 1,
+      "tuesdayPersonalItems": 4,
+      "wednesdayUnapprovedExpense": 4,
+      "thursdaySharedRoom": 4,
+      "fridayRepeatQuiet": 4,
+      "saturdayIllness": 3,
+      "sundayFutureRules": 3
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-31",
     "displayName": "Нота",
     "age": 50,
@@ -3788,18 +3869,20 @@ window.RoomMatchData = [
       "quiet",
       "smoking"
     ],
+    "housingFormat": "seeking_room",
+    "moveInTiming": "asap",
     "scenarioAnswers": {
-      "mondayCleaning": 1,
-      "tuesdayGuests": 3,
-      "wednesdaySleep": 3,
-      "thursdayWorkStudy": 1,
-      "fridayExpenses": 3,
-      "saturdayBelongings": 1,
-      "sundayConflicts": 3
+      "mondayMissedCleaning": 4,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 2,
+      "fridayRepeatQuiet": 3,
+      "saturdayIllness": 1,
+      "sundayFutureRules": 1
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-32",
     "displayName": "Берёза",
     "age": 18,
@@ -3831,19 +3914,21 @@ window.RoomMatchData = [
     "foodModel": 3,
     "personalItemsRule": 3,
     "priorities": [],
+    "aboutMe": "Люблю готовить и читать.",
+    "housingFormat": "offering_room",
+    "moveInTiming": "within_month",
     "scenarioAnswers": {
-      "mondayCleaning": 1,
-      "tuesdayGuests": 3,
-      "wednesdaySleep": 1,
-      "thursdayWorkStudy": 3,
-      "fridayExpenses": 2,
-      "saturdayBelongings": 1,
-      "sundayConflicts": 1
-    },
-    "aboutMe": "Люблю готовить и читать."
+      "mondayMissedCleaning": 3,
+      "tuesdayPersonalItems": 4,
+      "wednesdayUnapprovedExpense": 2,
+      "thursdaySharedRoom": 2,
+      "fridayRepeatQuiet": 2,
+      "saturdayIllness": 3,
+      "sundayFutureRules": 2
+    }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-33",
     "displayName": "Астра",
     "age": 26,
@@ -3876,18 +3961,20 @@ window.RoomMatchData = [
     "priorities": [
       "district"
     ],
+    "housingFormat": "joint_rent",
+    "moveInTiming": "within_three_months",
     "scenarioAnswers": {
-      "mondayCleaning": 4,
-      "tuesdayGuests": 4,
-      "wednesdaySleep": 2,
-      "thursdayWorkStudy": 1,
-      "fridayExpenses": 1,
-      "saturdayBelongings": 1,
-      "sundayConflicts": 2
+      "mondayMissedCleaning": 2,
+      "tuesdayPersonalItems": 3,
+      "wednesdayUnapprovedExpense": 1,
+      "thursdaySharedRoom": 2,
+      "fridayRepeatQuiet": 4,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 2
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-34",
     "displayName": "Луч",
     "age": 33,
@@ -3921,18 +4008,20 @@ window.RoomMatchData = [
       "quiet",
       "smoking"
     ],
+    "housingFormat": "seeking_room",
+    "moveInTiming": "later",
     "scenarioAnswers": {
-      "mondayCleaning": 4,
-      "tuesdayGuests": 4,
-      "wednesdaySleep": 3,
-      "thursdayWorkStudy": 3,
-      "fridayExpenses": 4,
-      "saturdayBelongings": 1,
-      "sundayConflicts": 3
+      "mondayMissedCleaning": 2,
+      "tuesdayPersonalItems": 4,
+      "wednesdayUnapprovedExpense": 2,
+      "thursdaySharedRoom": 3,
+      "fridayRepeatQuiet": 4,
+      "saturdayIllness": 1,
+      "sundayFutureRules": 1
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-35",
     "displayName": "Сапфир",
     "age": 40,
@@ -3967,18 +4056,20 @@ window.RoomMatchData = [
       "pets",
       "district"
     ],
+    "housingFormat": "offering_room",
+    "moveInTiming": "flexible",
     "scenarioAnswers": {
-      "mondayCleaning": 3,
-      "tuesdayGuests": 4,
-      "wednesdaySleep": 4,
-      "thursdayWorkStudy": 2,
-      "fridayExpenses": 3,
-      "saturdayBelongings": 2,
-      "sundayConflicts": 4
+      "mondayMissedCleaning": 4,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 1,
+      "thursdaySharedRoom": 4,
+      "fridayRepeatQuiet": 2,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 4
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-36",
     "displayName": "Штиль",
     "age": 48,
@@ -4007,19 +4098,21 @@ window.RoomMatchData = [
     "foodModel": 1,
     "personalItemsRule": 1,
     "priorities": [],
+    "aboutMe": "Мне важны порядок и личное пространство.",
+    "housingFormat": "joint_rent",
+    "moveInTiming": "asap",
     "scenarioAnswers": {
-      "mondayCleaning": 3,
-      "tuesdayGuests": 1,
-      "wednesdaySleep": 2,
-      "thursdayWorkStudy": 4,
-      "fridayExpenses": 3,
-      "saturdayBelongings": 2,
-      "sundayConflicts": 1
-    },
-    "aboutMe": "Мне важны порядок и личное пространство."
+      "mondayMissedCleaning": 3,
+      "tuesdayPersonalItems": 4,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 3,
+      "fridayRepeatQuiet": 2,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 1
+    }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-37",
     "displayName": "Точка",
     "age": 55,
@@ -4052,18 +4145,20 @@ window.RoomMatchData = [
     "priorities": [
       "smoking"
     ],
+    "housingFormat": "seeking_room",
+    "moveInTiming": "within_month",
     "scenarioAnswers": {
-      "mondayCleaning": 2,
-      "tuesdayGuests": 1,
-      "wednesdaySleep": 3,
-      "thursdayWorkStudy": 2,
-      "fridayExpenses": 2,
-      "saturdayBelongings": 2,
-      "sundayConflicts": 2
+      "mondayMissedCleaning": 1,
+      "tuesdayPersonalItems": 2,
+      "wednesdayUnapprovedExpense": 4,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 1,
+      "saturdayIllness": 4,
+      "sundayFutureRules": 1
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-38",
     "displayName": "Полынь",
     "age": 23,
@@ -4097,18 +4192,20 @@ window.RoomMatchData = [
       "pets",
       "district"
     ],
+    "housingFormat": "offering_room",
+    "moveInTiming": "within_three_months",
     "scenarioAnswers": {
-      "mondayCleaning": 2,
-      "tuesdayGuests": 1,
-      "wednesdaySleep": 4,
-      "thursdayWorkStudy": 4,
-      "fridayExpenses": 1,
-      "saturdayBelongings": 2,
-      "sundayConflicts": 3
+      "mondayMissedCleaning": 2,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 2,
+      "fridayRepeatQuiet": 4,
+      "saturdayIllness": 4,
+      "sundayFutureRules": 4
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-39",
     "displayName": "Орион",
     "age": 31,
@@ -4143,18 +4240,20 @@ window.RoomMatchData = [
       "quiet",
       "smoking"
     ],
+    "housingFormat": "joint_rent",
+    "moveInTiming": "later",
     "scenarioAnswers": {
-      "mondayCleaning": 1,
-      "tuesdayGuests": 2,
-      "wednesdaySleep": 1,
-      "thursdayWorkStudy": 2,
-      "fridayExpenses": 4,
-      "saturdayBelongings": 2,
-      "sundayConflicts": 4
+      "mondayMissedCleaning": 2,
+      "tuesdayPersonalItems": 4,
+      "wednesdayUnapprovedExpense": 1,
+      "thursdaySharedRoom": 4,
+      "fridayRepeatQuiet": 3,
+      "saturdayIllness": 4,
+      "sundayFutureRules": 3
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-40",
     "displayName": "Радуга",
     "age": 38,
@@ -4186,19 +4285,21 @@ window.RoomMatchData = [
     "foodModel": 2,
     "personalItemsRule": 2,
     "priorities": [],
+    "aboutMe": "Люблю спокойные вечера и прогулки.",
+    "housingFormat": "seeking_room",
+    "moveInTiming": "flexible",
     "scenarioAnswers": {
-      "mondayCleaning": 1,
-      "tuesdayGuests": 2,
-      "wednesdaySleep": 3,
-      "thursdayWorkStudy": 1,
-      "fridayExpenses": 3,
-      "saturdayBelongings": 2,
-      "sundayConflicts": 2
-    },
-    "aboutMe": "Люблю спокойные вечера и прогулки."
+      "mondayMissedCleaning": 2,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 2,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 3,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 1
+    }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-41",
     "displayName": "Хмель",
     "age": 45,
@@ -4231,18 +4332,20 @@ window.RoomMatchData = [
     "priorities": [
       "district"
     ],
+    "housingFormat": "offering_room",
+    "moveInTiming": "asap",
     "scenarioAnswers": {
-      "mondayCleaning": 4,
-      "tuesdayGuests": 2,
-      "wednesdaySleep": 4,
-      "thursdayWorkStudy": 3,
-      "fridayExpenses": 2,
-      "saturdayBelongings": 2,
-      "sundayConflicts": 3
+      "mondayMissedCleaning": 2,
+      "tuesdayPersonalItems": 2,
+      "wednesdayUnapprovedExpense": 1,
+      "thursdaySharedRoom": 2,
+      "fridayRepeatQuiet": 1,
+      "saturdayIllness": 1,
+      "sundayFutureRules": 4
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-42",
     "displayName": "Тропа",
     "age": 53,
@@ -4274,18 +4377,20 @@ window.RoomMatchData = [
       "quiet",
       "smoking"
     ],
+    "housingFormat": "joint_rent",
+    "moveInTiming": "within_month",
     "scenarioAnswers": {
-      "mondayCleaning": 4,
-      "tuesdayGuests": 3,
-      "wednesdaySleep": 1,
-      "thursdayWorkStudy": 1,
-      "fridayExpenses": 2,
-      "saturdayBelongings": 3,
-      "sundayConflicts": 4
+      "mondayMissedCleaning": 1,
+      "tuesdayPersonalItems": 2,
+      "wednesdayUnapprovedExpense": 4,
+      "thursdaySharedRoom": 3,
+      "fridayRepeatQuiet": 3,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 1
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-43",
     "displayName": "Факел",
     "age": 21,
@@ -4320,18 +4425,20 @@ window.RoomMatchData = [
       "pets",
       "district"
     ],
+    "housingFormat": "seeking_room",
+    "moveInTiming": "within_three_months",
     "scenarioAnswers": {
-      "mondayCleaning": 3,
-      "tuesdayGuests": 3,
-      "wednesdaySleep": 2,
-      "thursdayWorkStudy": 3,
-      "fridayExpenses": 1,
-      "saturdayBelongings": 3,
-      "sundayConflicts": 1
+      "mondayMissedCleaning": 4,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 4,
+      "thursdaySharedRoom": 3,
+      "fridayRepeatQuiet": 4,
+      "saturdayIllness": 4,
+      "sundayFutureRules": 2
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-44",
     "displayName": "Снег",
     "age": 28,
@@ -4363,19 +4470,21 @@ window.RoomMatchData = [
     "foodModel": 3,
     "personalItemsRule": 3,
     "priorities": [],
+    "aboutMe": "Предпочитаю заранее договариваться о быте.",
+    "housingFormat": "offering_room",
+    "moveInTiming": "later",
     "scenarioAnswers": {
-      "mondayCleaning": 3,
-      "tuesdayGuests": 3,
-      "wednesdaySleep": 4,
-      "thursdayWorkStudy": 1,
-      "fridayExpenses": 4,
-      "saturdayBelongings": 3,
-      "sundayConflicts": 2
-    },
-    "aboutMe": "Предпочитаю заранее договариваться о быте."
+      "mondayMissedCleaning": 2,
+      "tuesdayPersonalItems": 2,
+      "wednesdayUnapprovedExpense": 1,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 4,
+      "saturdayIllness": 4,
+      "sundayFutureRules": 2
+    }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-45",
     "displayName": "Якорь",
     "age": 36,
@@ -4408,18 +4517,20 @@ window.RoomMatchData = [
     "priorities": [
       "smoking"
     ],
+    "housingFormat": "joint_rent",
+    "moveInTiming": "flexible",
     "scenarioAnswers": {
-      "mondayCleaning": 2,
-      "tuesdayGuests": 4,
-      "wednesdaySleep": 1,
-      "thursdayWorkStudy": 4,
-      "fridayExpenses": 3,
-      "saturdayBelongings": 3,
-      "sundayConflicts": 3
+      "mondayMissedCleaning": 3,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 2,
+      "thursdaySharedRoom": 3,
+      "fridayRepeatQuiet": 2,
+      "saturdayIllness": 3,
+      "sundayFutureRules": 4
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-46",
     "displayName": "Мел",
     "age": 43,
@@ -4453,18 +4564,20 @@ window.RoomMatchData = [
       "pets",
       "district"
     ],
+    "housingFormat": "seeking_room",
+    "moveInTiming": "asap",
     "scenarioAnswers": {
-      "mondayCleaning": 2,
-      "tuesdayGuests": 4,
-      "wednesdaySleep": 2,
-      "thursdayWorkStudy": 2,
-      "fridayExpenses": 2,
-      "saturdayBelongings": 3,
-      "sundayConflicts": 4
+      "mondayMissedCleaning": 1,
+      "tuesdayPersonalItems": 3,
+      "wednesdayUnapprovedExpense": 2,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 4,
+      "saturdayIllness": 3,
+      "sundayFutureRules": 2
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-47",
     "displayName": "Дюна",
     "age": 50,
@@ -4499,18 +4612,20 @@ window.RoomMatchData = [
       "quiet",
       "smoking"
     ],
+    "housingFormat": "offering_room",
+    "moveInTiming": "within_month",
     "scenarioAnswers": {
-      "mondayCleaning": 1,
-      "tuesdayGuests": 4,
-      "wednesdaySleep": 3,
-      "thursdayWorkStudy": 4,
-      "fridayExpenses": 1,
-      "saturdayBelongings": 3,
-      "sundayConflicts": 1
+      "mondayMissedCleaning": 2,
+      "tuesdayPersonalItems": 2,
+      "wednesdayUnapprovedExpense": 1,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 4,
+      "saturdayIllness": 4,
+      "sundayFutureRules": 1
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-48",
     "displayName": "Гроза",
     "age": 19,
@@ -4539,19 +4654,21 @@ window.RoomMatchData = [
     "foodModel": 1,
     "personalItemsRule": 1,
     "priorities": [],
+    "aboutMe": "Ценю удобный режим и открытый разговор.",
+    "housingFormat": "joint_rent",
+    "moveInTiming": "within_three_months",
     "scenarioAnswers": {
-      "mondayCleaning": 1,
-      "tuesdayGuests": 1,
-      "wednesdaySleep": 1,
-      "thursdayWorkStudy": 2,
-      "fridayExpenses": 1,
-      "saturdayBelongings": 3,
-      "sundayConflicts": 3
-    },
-    "aboutMe": "Ценю удобный режим и открытый разговор."
+      "mondayMissedCleaning": 4,
+      "tuesdayPersonalItems": 4,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 4,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 2
+    }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-49",
     "displayName": "Тис",
     "age": 26,
@@ -4584,18 +4701,20 @@ window.RoomMatchData = [
     "priorities": [
       "district"
     ],
+    "housingFormat": "seeking_room",
+    "moveInTiming": "later",
     "scenarioAnswers": {
-      "mondayCleaning": 4,
-      "tuesdayGuests": 1,
-      "wednesdaySleep": 2,
-      "thursdayWorkStudy": 4,
-      "fridayExpenses": 4,
-      "saturdayBelongings": 4,
-      "sundayConflicts": 4
+      "mondayMissedCleaning": 4,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 1,
+      "thursdaySharedRoom": 4,
+      "fridayRepeatQuiet": 4,
+      "saturdayIllness": 1,
+      "sundayFutureRules": 1
     }
   },
   {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-50",
     "displayName": "Шафран",
     "age": 33,
@@ -4629,14 +4748,175 @@ window.RoomMatchData = [
       "quiet",
       "smoking"
     ],
+    "housingFormat": "offering_room",
+    "moveInTiming": "flexible",
     "scenarioAnswers": {
-      "mondayCleaning": 4,
-      "tuesdayGuests": 1,
-      "wednesdaySleep": 3,
-      "thursdayWorkStudy": 3,
-      "fridayExpenses": 3,
-      "saturdayBelongings": 4,
-      "sundayConflicts": 1
+      "mondayMissedCleaning": 3,
+      "tuesdayPersonalItems": 4,
+      "wednesdayUnapprovedExpense": 2,
+      "thursdaySharedRoom": 2,
+      "fridayRepeatQuiet": 4,
+      "saturdayIllness": 4,
+      "sundayFutureRules": 3
     }
   }
 ];
+
+// Дополняем сохранённые 50 анкет воспроизводимым вымышленным каталогом при загрузке скрипта.
+// Ответы новых историй генерируются заново по ID: старые ответы не переносятся по позиции.
+window.RoomMatchData = (() => {
+  const profiles = window.RoomMatchData;
+  const targets = {
+    moscow: 1500,
+    saint_petersburg: 150,
+    kazan: 50,
+    yekaterinburg: 50,
+    novosibirsk: 50,
+    nizhny_novgorod: 50,
+    samara: 50,
+    krasnodar: 50,
+    rostov_on_don: 50,
+    ufa: 50
+  };
+  const scenarioIds = [
+    "mondayMissedCleaning", "tuesdayPersonalItems", "wednesdayUnapprovedExpense",
+    "thursdaySharedRoom", "fridayRepeatQuiet", "saturdayIllness", "sundayFutureRules"
+  ];
+  const femaleNames = [
+    "Анна", "Мария", "Елена", "Ольга", "Ирина", "Наталья", "Татьяна", "Алина",
+    "Дарья", "Полина", "Ксения", "София", "Вера", "Нина", "Лидия", "Анастасия",
+    "Екатерина", "Юлия", "Светлана", "Виктория", "Марина", "Надежда", "Лариса",
+    "Валерия", "Кира"
+  ];
+  const maleNames = [
+    "Алексей", "Иван", "Дмитрий", "Михаил", "Андрей", "Сергей", "Павел", "Никита",
+    "Егор", "Роман", "Максим", "Артём", "Кирилл", "Георгий", "Даниил", "Олег",
+    "Владимир", "Пётр", "Константин", "Тимофей", "Фёдор", "Илья", "Виктор",
+    "Руслан", "Борис"
+  ];
+  const surnames = [
+    "Соколов", "Орлов", "Белов", "Крылов", "Морозов", "Волков", "Егоров",
+    "Захаров", "Новиков", "Васильев", "Мельников", "Фёдоров", "Денисов",
+    "Киселёв", "Миронов", "Лазарев", "Поляков", "Калашников", "Романов",
+    "Кузнецов", "Смирнов", "Громов", "Медведев", "Николаев", "Павлов",
+    "Гаврилов", "Давыдов", "Казаков", "Борисов", "Кондратьев", "Макаров",
+    "Баранов", "Воробьёв", "Леонов", "Титов", "Семенов", "Яковлев",
+    "Быков", "Карпов", "Сафонов", "Сидоров", "Андреев", "Наумов", "Фомин",
+    "Чернов", "Щербаков", "Зайцев", "Комаров", "Рыбаков", "Голубев"
+  ];
+  const priorityIds = [
+    "budget", "district", "quiet", "cleaning", "guests", "smoking", "pets", "personalItems"
+  ];
+  const formats = ["seeking_room", "offering_room", "joint_rent"];
+  const timings = ["asap", "within_month", "within_three_months", "later", "flexible"];
+  const nameCounts = { female: 0, male: 0 };
+  for (const profile of profiles) nameCounts[profile.sex] += 1;
+
+  function seededRandom(seed) {
+    let state = seed >>> 0;
+    return function next() {
+      state = (state + 0x6D2B79F5) >>> 0;
+      let value = state;
+      value = Math.imul(value ^ (value >>> 15), value | 1);
+      value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+      return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const next = seededRandom(0x524d2026);
+  const pick = items => items[Math.floor(next() * items.length)];
+  const between = (min, max) => min + Math.floor(next() * (max - min + 1));
+
+  function nameFor(sex) {
+    const ordinal = nameCounts[sex]++;
+    const names = sex === "female" ? femaleNames : maleNames;
+    const first = names[ordinal % names.length];
+    const surname = surnames[Math.floor(ordinal / names.length) % surnames.length];
+    return `${first} ${surname}${sex === "female" ? "а" : ""}`;
+  }
+
+  function answersFor(number) {
+    const answerRandom = seededRandom(0x524d2026 ^ Math.imul(number, 0x9e3779b9));
+    return Object.fromEntries(scenarioIds.map(id => [id, 1 + Math.floor(answerRandom() * 4)]));
+  }
+
+  function districtSelectionFor(city) {
+    if (between(1, 5) === 1) return { mode: "all", districtIds: [] };
+    const available = city.divisions.filter(unit => unit.status === "active");
+    const count = Math.min(available.length, between(1, 3));
+    const districtIds = [];
+    while (districtIds.length < count) {
+      const id = pick(available).id;
+      if (!districtIds.includes(id)) districtIds.push(id);
+    }
+    return { mode: "selected", districtIds };
+  }
+
+  function bedtimeExactFor(bedtime) {
+    if (bedtime === 4 || between(1, 3) !== 1) return null;
+    const times = {
+      1: ["06:00", "08:00", "20:30", "22:30"],
+      2: ["23:00", "23:30", "00:00", "00:30", "01:00"],
+      3: ["01:30", "02:00", "04:30", "05:30"]
+    };
+    return pick(times[bedtime]);
+  }
+
+  function prioritiesFor() {
+    const count = between(0, 3);
+    const priorities = [];
+    while (priorities.length < count) {
+      const id = pick(priorityIds);
+      if (!priorities.includes(id)) priorities.push(id);
+    }
+    return priorities;
+  }
+
+  for (const city of window.RoomMatchGeo) {
+    const existing = profiles.filter(profile => profile.cityId === city.id).length;
+    const needed = targets[city.id] - existing;
+    for (let index = 0; index < needed; index += 1) {
+      const number = profiles.length + 1;
+      const sex = number % 2 === 0 ? "male" : "female";
+      const age = between(18, 75);
+      const guests = between(1, 4);
+      const bedtime = between(1, 4);
+      const budgetMin = number === 51 ? 5000 : number === 52 ? 700000 :
+        5000 + between(0, city.id === "moscow" ? 170 : 100) * 1000;
+      const budgetMax = number === 51 ? 700000 : number === 52 ? 700000 :
+        Math.min(700000, budgetMin + between(5, 100) * 1000);
+      profiles.push({
+        schemaVersion: 5,
+        id: `candidate-${number}`,
+        displayName: nameFor(sex),
+        age,
+        sex,
+        preferredAgeMin: Math.max(18, age - between(0, 18)),
+        preferredAgeMax: Math.min(100, age + between(0, 22)),
+        preferredSex: pick(["male", "female", "any"]),
+        cityId: city.id,
+        districtSelection: districtSelectionFor(city),
+        budgetMin,
+        budgetMax,
+        housingFormat: pick(formats),
+        moveInTiming: pick(timings),
+        bedtime,
+        bedtimeExact: bedtimeExactFor(bedtime),
+        wakeTime: between(1, 4),
+        quietAfter: between(1, 6),
+        cleaning: between(1, 4),
+        dishes: between(1, 4),
+        guests,
+        overnightGuests: guests === 1 ? 1 : between(1, 4),
+        homeWorkDays: between(1, 4),
+        smokingTolerance: between(1, 4),
+        petTolerance: between(1, 5),
+        foodModel: between(1, 4),
+        personalItemsRule: between(1, 3),
+        priorities: prioritiesFor(),
+        scenarioAnswers: answersFor(number)
+      });
+    }
+  }
+  return profiles;
+})();

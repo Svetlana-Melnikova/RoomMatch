@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
+import { createHash } from "node:crypto";
 
 // data.js is a classic browser script; its published globals are the data API.
 globalThis.window = {};
@@ -12,8 +14,16 @@ const { RoomMatchGeo: geo, RoomMatchQuestions: questions,
   RoomMatchScenarios: scenarios, RoomMatchData: candidates } = globalThis.window;
 const approved = readFileSync(new URL("../docs/roommatch-approved-questionnaire-week.md", import.meta.url), "utf8");
 const geographyNotes = readFileSync(new URL("../docs/questionnaire-geography-notes.md", import.meta.url), "utf8");
-const scenarioIds = ["mondayCleaning", "tuesdayGuests", "wednesdaySleep",
-  "thursdayWorkStudy", "fridayExpenses", "saturdayBelongings", "sundayConflicts"];
+const scenarioIds = ["mondayMissedCleaning", "tuesdayPersonalItems",
+  "wednesdayUnapprovedExpense", "thursdaySharedRoom", "fridayRepeatQuiet",
+  "saturdayIllness", "sundayFutureRules"];
+const housingFormats = ["seeking_room", "offering_room", "joint_rent"];
+const moveInTimings = ["asap", "within_month", "within_three_months", "later", "flexible"];
+const candidateTargets = new Map([
+  ["moscow", 1500], ["saint_petersburg", 150], ["kazan", 50],
+  ["yekaterinburg", 50], ["novosibirsk", 50], ["nizhny_novgorod", 50],
+  ["samara", 50], ["krasnodar", 50], ["rostov_on_don", 50], ["ufa", 50]
+]);
 const cityFacts = [
   ["moscow", "Москва", 132],
   ["saint_petersburg", "Санкт-Петербург", 18],
@@ -44,6 +54,7 @@ const priorityIds = new Set(["budget", "district", "quiet", "cleaning", "guests"
 const requiredProfileKeys = ["schemaVersion", "id", "displayName", "age", "sex",
   "preferredAgeMin", "preferredAgeMax", "preferredSex", "cityId", "districtSelection",
   "budgetMin", "budgetMax", "bedtime", "bedtimeExact", "wakeTime", "quietAfter",
+  "housingFormat", "moveInTiming",
   "cleaning", "dishes", "guests", "overnightGuests", "homeWorkDays",
   "smokingTolerance", "petTolerance", "foodModel", "personalItemsRule",
   "priorities", "scenarioAnswers"];
@@ -101,8 +112,10 @@ function profileIssues(profile) {
   const allowed = new Set([...requiredProfileKeys, "aboutMe"]);
   for (const key of requiredProfileKeys) if (!Object.hasOwn(profile, key)) issues.push(key);
   for (const key of Object.keys(profile)) if (!allowed.has(key)) issues.push(key);
-  if (profile.schemaVersion !== 4) issues.push("schemaVersion");
-  if (!/^candidate-(0[1-9]|[1-4]\d|50)$/.test(profile.id)) issues.push("id");
+  if (profile.schemaVersion !== 5) issues.push("schemaVersion");
+  if (typeof profile.id !== "string" ||
+      !/^candidate-(?:0[1-9]|[1-9]\d*)$/.test(profile.id) ||
+      Number(profile.id.slice(10)) > 2050) issues.push("id");
   if (typeof profile.displayName !== "string" ||
       profile.displayName.trim().length < 2 || profile.displayName.trim().length > 30) {
     issues.push("displayName");
@@ -135,6 +148,8 @@ function profileIssues(profile) {
     if (!Number.isInteger(profile[key]) || profile[key] < 5000 || profile[key] > 700000) issues.push(key);
   }
   if (profile.budgetMin > profile.budgetMax) issues.push("budgetMin");
+  if (!housingFormats.includes(profile.housingFormat)) issues.push("housingFormat");
+  if (!moveInTimings.includes(profile.moveInTiming)) issues.push("moveInTiming");
   for (const key of Object.keys(questionSections)) {
     const validValues = questions[key]?.options.map(option => option.value) ?? [];
     if (!Number.isInteger(profile[key]) || !validValues.includes(profile[key])) issues.push(key);
@@ -168,12 +183,37 @@ function assertIssue(profile, field) {
   assert.ok(profileIssues(profile).includes(field), `${field} was not rejected`);
 }
 
-test("D1: classic script publishes one v4 geography, questions, seven stories and candidates", () => {
+test("D1: classic script publishes geography, questions, seven stories and 2050 v5 candidates", () => {
   assert.deepEqual(Object.keys(globalThis.window).sort(),
     ["RoomMatchGeo", "RoomMatchQuestions", "RoomMatchScenarios", "RoomMatchData"].sort());
   assert.equal(geo.length, 10);
   assert.equal(scenarios.length, 7);
-  assert.equal(candidates.length, 50);
+  assert.equal(candidates.length, 2050);
+});
+
+test("D1b: candidate generation is identical in fresh script contexts", () => {
+  const source = readFileSync(new URL("../js/data.js", import.meta.url), "utf8");
+  const first = runInNewContext(`${source}\nJSON.stringify(window.RoomMatchData)`, { window: {} });
+  const second = runInNewContext(`${source}\nJSON.stringify(window.RoomMatchData)`, { window: {} });
+  assert.equal(first, second);
+  assert.equal(JSON.parse(first).length, 2050);
+});
+
+test("D1c: first 50 profiles retain approved v4 identity and household fields", () => {
+  // SHA-256 of the listed field tuples from HEAD:js/data.js before the v5 change.
+  // New housing fields and seven new story answers are deliberately excluded.
+  const fields = ["id", "displayName", "age", "sex", "preferredAgeMin",
+    "preferredAgeMax", "preferredSex", "cityId", "districtSelection", "budgetMin",
+    "budgetMax", "bedtime", "bedtimeExact", "wakeTime", "quietAfter", "cleaning",
+    "dishes", "guests", "overnightGuests", "homeWorkDays", "smokingTolerance",
+    "petTolerance", "foodModel", "personalItemsRule", "priorities"];
+  const tuples = candidates.slice(0, 50).map(profile => fields.map(field => profile[field]));
+  const digest = createHash("sha256").update(JSON.stringify(tuples)).digest("hex");
+  assert.equal(digest, "5b31f8b8427c9c395b97836b4924878c664d24d8fde5936b193d900ef466480a");
+  assert.deepEqual(candidates.slice(0, 3).map(profile => profile.displayName),
+    ["Лира", "Маяк", "Сова"]);
+  assert.equal(candidates.slice(0, 50).every(profile => profile.schemaVersion === 5 &&
+    profile.scenarioAnswers !== null && profile.housingFormat && profile.moveInTiming), true);
 });
 
 test("D2: ten city IDs and all 211 real administrative units match the checked notes", () => {
@@ -204,8 +244,9 @@ test("D2: ten city IDs and all 211 real administrative units match the checked n
   }
 });
 
-test("D3: all twelve coded questions match the approved text and option order", () => {
-  assert.deepEqual(Object.keys(questions).sort(), Object.keys(questionSections).sort());
+test("D3: twelve existing questions and two new housing option lists match the source", () => {
+  assert.deepEqual(Object.keys(questions).sort(),
+    [...Object.keys(questionSections), "housingFormat", "moveInTiming"].sort());
   for (const [field, heading] of Object.entries(questionSections)) {
     const body = section(approved, heading);
     const quotedLabels = [...body.matchAll(/\*\*«([^»]+)»\*\*/g)].map(match => match[1]);
@@ -220,13 +261,23 @@ test("D3: all twelve coded questions match the approved text and option order", 
     assert.deepEqual(options.map(option => option.value),
       Array.from({ length: options.length }, (_, index) => index + 1));
   }
+  for (const [field, heading, values] of [
+    ["housingFormat", "2.4 Формат поиска жилья", housingFormats],
+    ["moveInTiming", "2.5 Срок заселения", moveInTimings]
+  ]) {
+    const body = section(approved, heading);
+    assert.equal(questions[field].id, field);
+    assert.equal(questions[field].label, heading.slice(4));
+    assert.deepEqual(questions[field].options,
+      numberedOptions(body).map((option, index) => ({ value: values[index], label: option.label })));
+  }
 });
 
 test("D4: seven stories and all 28 choices exactly match the approved source", () => {
   assert.deepEqual(scenarios.map(item => item.id), scenarioIds);
   for (const [index, scenario] of scenarios.entries()) {
-    const body = section(approved, `День ${index + 1}. ${scenario.day} · ${scenario.title}`);
-    const story = body.match(/^> (.+)$/m)?.[1];
+    const body = section(approved, `${scenario.day} — ${scenario.title}`);
+    const story = body.split("\n").map(line => line.trim()).find(line => line && line !== "Варианты:");
     assert.ok(story, `Missing approved story for ${scenario.id}`);
     assert.deepEqual(Object.keys(scenario).sort(), ["id", "day", "title", "story", "options"].sort());
     assert.equal(scenario.story, story);
@@ -235,10 +286,11 @@ test("D4: seven stories and all 28 choices exactly match the approved source", (
   }
 });
 
-test("D5: all 50 complete profiles satisfy the new schema and use unique fictional IDs", () => {
+test("D5: all 2050 complete profiles satisfy schema 5 and use stable unique IDs", () => {
   assert.deepEqual(candidates.map(profile => profile.id),
-    Array.from({ length: 50 }, (_, index) => `candidate-${String(index + 1).padStart(2, "0")}`));
-  assert.equal(new Set(candidates.map(profile => profile.displayName)).size, 50);
+    Array.from({ length: 2050 }, (_, index) => index < 50 ?
+      `candidate-${String(index + 1).padStart(2, "0")}` : `candidate-${index + 1}`));
+  assert.equal(new Set(candidates.map(profile => profile.displayName)).size, 2050);
   for (const profile of candidates) {
     assert.deepEqual(profileIssues(profile), [], profile.id);
     assert.doesNotMatch(profile.displayName, /@|https?:\/\/|(?:\+7|8)\d{10}/);
@@ -246,8 +298,8 @@ test("D5: all 50 complete profiles satisfy the new schema and use unique fiction
       assert.doesNotMatch(profile.aboutMe, /@|https?:\/\/|(?:\+7|8)\d{10}/);
     }
   }
-  assert.deepEqual(new Set(candidates.map(profile => profile.cityId)),
-    new Set(cityFacts.map(([id]) => id)));
+  assert.deepEqual(new Map(cityFacts.map(([id]) =>
+    [id, candidates.filter(profile => profile.cityId === id).length])), candidateTargets);
   assert.ok(candidates.some(profile => profile.districtSelection.mode === "all"));
   assert.ok(candidates.some(profile => profile.districtSelection.mode === "selected" &&
     profile.districtSelection.districtIds.length > 1));
@@ -284,7 +336,13 @@ test("D7: missing, extra and out-of-range profile fields are rejected by contrac
   assertIssue(withoutAge, "age");
   const withContact = changed("contacts", { telegram: "real-person" });
   assertIssue(withContact, "contacts");
-  assertIssue(changed("schemaVersion", 3), "schemaVersion");
+  assertIssue(changed("schemaVersion", 4), "schemaVersion");
+  for (const invalid of ["", "seeking", null, 1]) {
+    assertIssue(changed("housingFormat", invalid), "housingFormat");
+  }
+  for (const invalid of ["", "month", null, 2]) {
+    assertIssue(changed("moveInTiming", invalid), "moveInTiming");
+  }
 });
 
 test("D8: district, conditional guest, priorities and seven-answer errors are detected", () => {
@@ -303,13 +361,13 @@ test("D8: district, conditional guest, priorities and seven-answer errors are de
   assertIssue(changed("priorities", ["budget", "budget"]), "priorities");
   assertIssue(changed("priorities", ["unapproved"]), "priorities");
   const answers = { ...candidates[0].scenarioAnswers };
-  delete answers.mondayCleaning;
+  delete answers.mondayMissedCleaning;
   assertIssue(changed("scenarioAnswers", answers), "scenarioAnswers");
   assertIssue(changed("scenarioAnswers", { ...candidates[0].scenarioAnswers, extraDay: 1 }),
     "scenarioAnswers");
   for (const invalid of [0, 5, "2", null]) {
     assertIssue(changed("scenarioAnswers", { ...candidates[0].scenarioAnswers,
-      mondayCleaning: invalid }), "scenarioAnswers");
+      mondayMissedCleaning: invalid }), "scenarioAnswers");
   }
 });
 

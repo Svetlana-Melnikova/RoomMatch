@@ -1,591 +1,140 @@
 {
-  "note": "Все данные вымышлены. Файл записан в UTF-8 без BOM. Числа — индекс сходства ответов, а не вероятность совместного проживания. Дополнительные примеры ошибок показывают схему, не претендуют на результат выполненного JavaScript-кода.",
+  "note": "Вымышленные входные данные схемы 5. Ожидаемые H/K/S и причины исключения рассчитаны независимо и записаны в тестах, а не получены из реализации.",
   "user": {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "user-local",
     "displayName": "Саша",
-    "age": 19,
+    "age": 25,
     "sex": "female",
     "preferredAgeMin": 18,
-    "preferredAgeMax": 26,
-    "preferredSex": "female",
-    "cityId": "kazan",
+    "preferredAgeMax": 100,
+    "preferredSex": "any",
+    "cityId": "moscow",
+    "districtSelection": {
+      "mode": "all",
+      "districtIds": []
+    },
+    "budgetMin": 5000,
+    "budgetMax": 700000,
+    "bedtime": 2,
+    "wakeTime": 4,
+    "quietAfter": 6,
+    "bedtimeExact": null,
+    "cleaning": 4,
+    "dishes": 2,
+    "guests": 4,
+    "overnightGuests": 4,
+    "homeWorkDays": 4,
+    "smokingTolerance": 2,
+    "petTolerance": 3,
+    "foodModel": 4,
+    "personalItemsRule": 3,
+    "priorities": [
+      "district"
+    ],
+    "housingFormat": "offering_room",
+    "moveInTiming": "asap",
+    "scenarioAnswers": {
+      "mondayMissedCleaning": 1,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 3,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 2
+    }
+  },
+  "eligibleCandidate": {
+    "schemaVersion": 5,
+    "id": "candidate-01",
+    "displayName": "Анна Соколова",
+    "age": 25,
+    "sex": "female",
+    "preferredAgeMin": 19,
+    "preferredAgeMax": 53,
+    "preferredSex": "any",
+    "cityId": "moscow",
     "districtSelection": {
       "mode": "selected",
       "districtIds": [
-        "kazan-002",
-        "kazan-006"
+        "moscow-008"
       ]
     },
     "budgetMin": 25000,
-    "budgetMax": 40000,
+    "budgetMax": 43000,
     "bedtime": 2,
-    "bedtimeExact": "23:30",
-    "wakeTime": 2,
-    "quietAfter": 3,
-    "cleaning": 2,
-    "dishes": 1,
-    "guests": 2,
-    "overnightGuests": 1,
-    "homeWorkDays": 2,
-    "smokingTolerance": 1,
-    "petTolerance": 4,
-    "foodModel": 2,
-    "personalItemsRule": 2,
-    "priorities": [
-      "budget",
-      "quiet",
-      "guests"
-    ],
-    "scenarioAnswers": {
-      "mondayCleaning": 2,
-      "tuesdayGuests": 4,
-      "wednesdaySleep": 1,
-      "thursdayWorkStudy": 2,
-      "fridayExpenses": 1,
-      "saturdayBelongings": 1,
-      "sundayConflicts": 2
-    },
-    "aboutMe": "Люблю спокойные вечера и прогулки."
-  },
-  "eligibleCandidate": {
-    "schemaVersion": 4,
-    "id": "candidate-01",
-    "displayName": "Лера",
-    "age": 22,
-    "sex": "female",
-    "preferredAgeMin": 18,
-    "preferredAgeMax": 24,
-    "preferredSex": "any",
-    "cityId": "kazan",
-    "districtSelection": {
-      "mode": "selected",
-      "districtIds": [
-        "kazan-002"
-      ]
-    },
-    "budgetMin": 30000,
-    "budgetMax": 45000,
-    "bedtime": 2,
-    "bedtimeExact": "00:00",
-    "wakeTime": 2,
-    "quietAfter": 4,
-    "cleaning": 2,
+    "wakeTime": 4,
+    "quietAfter": 6,
+    "bedtimeExact": null,
+    "cleaning": 3,
     "dishes": 2,
-    "guests": 3,
-    "overnightGuests": 2,
-    "homeWorkDays": 2,
-    "smokingTolerance": 1,
-    "petTolerance": 4,
-    "foodModel": 2,
-    "personalItemsRule": 2,
+    "guests": 4,
+    "overnightGuests": 4,
+    "homeWorkDays": 4,
+    "smokingTolerance": 2,
+    "petTolerance": 3,
+    "foodModel": 4,
+    "personalItemsRule": 3,
     "priorities": [
-      "quiet"
+      "district"
     ],
+    "housingFormat": "seeking_room",
+    "moveInTiming": "asap",
     "scenarioAnswers": {
-      "mondayCleaning": 3,
-      "tuesdayGuests": 2,
-      "wednesdaySleep": 1,
-      "thursdayWorkStudy": 2,
-      "fridayExpenses": 1,
-      "saturdayBelongings": 1,
-      "sundayConflicts": 3
-    },
-    "aboutMe": "Учусь, ищу соседку для спокойного совместного быта."
+      "mondayMissedCleaning": 2,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 3,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 2
+    }
   },
   "excludedCandidate": {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "candidate-02",
-    "displayName": "Денис",
-    "age": 45,
-    "sex": "male",
-    "preferredAgeMin": 20,
-    "preferredAgeMax": 50,
-    "preferredSex": "female",
-    "cityId": "kazan",
+    "displayName": "Анна Соколова",
+    "age": 25,
+    "sex": "female",
+    "preferredAgeMin": 19,
+    "preferredAgeMax": 53,
+    "preferredSex": "any",
+    "cityId": "moscow",
     "districtSelection": {
       "mode": "selected",
       "districtIds": [
-        "kazan-003"
+        "moscow-008"
       ]
     },
-    "budgetMin": 50000,
-    "budgetMax": 65000,
+    "budgetMin": 25000,
+    "budgetMax": 43000,
     "bedtime": 2,
-    "bedtimeExact": "23:30",
-    "wakeTime": 2,
-    "quietAfter": 3,
-    "cleaning": 2,
-    "dishes": 1,
-    "guests": 2,
-    "overnightGuests": 1,
-    "homeWorkDays": 2,
-    "smokingTolerance": 1,
-    "petTolerance": 4,
-    "foodModel": 2,
-    "personalItemsRule": 2,
-    "priorities": [],
+    "wakeTime": 4,
+    "quietAfter": 6,
+    "bedtimeExact": null,
+    "cleaning": 4,
+    "dishes": 2,
+    "guests": 4,
+    "overnightGuests": 4,
+    "homeWorkDays": 4,
+    "smokingTolerance": 2,
+    "petTolerance": 3,
+    "foodModel": 4,
+    "personalItemsRule": 3,
+    "priorities": [
+      "district"
+    ],
+    "housingFormat": "seeking_room",
+    "moveInTiming": "later",
     "scenarioAnswers": {
-      "mondayCleaning": 2,
-      "tuesdayGuests": 4,
-      "wednesdaySleep": 1,
-      "thursdayWorkStudy": 2,
-      "fridayExpenses": 1,
-      "saturdayBelongings": 1,
-      "sundayConflicts": 2
-    },
-    "aboutMe": ""
-  },
-  "eligibleResult": {
-    "candidateId": "candidate-01",
-    "eligible": true,
-    "score": 85,
-    "habitScore": 88,
-    "scenarioScore": 79,
-    "blockerCodes": [],
-    "blockers": [],
-    "commonBudget": {
-      "min": 30000,
-      "max": 40000
-    },
-    "commonDistrictSelection": {
-      "mode": "selected",
-      "districtIds": [
-        "kazan-002"
-      ]
-    },
-    "categoryScores": [
-      {
-        "id": "rhythm",
-        "label": "Режим дня",
-        "score": 92,
-        "factors": [
-          "bedtime",
-          "wakeTime",
-          "quietAfter"
-        ]
-      },
-      {
-        "id": "houseRoutine",
-        "label": "Бытовые привычки",
-        "score": 80,
-        "factors": [
-          "cleaning",
-          "dishes",
-          "guests",
-          "overnightGuests",
-          "homeWorkDays"
-        ]
-      },
-      {
-        "id": "sharedRules",
-        "label": "Совместные правила",
-        "score": 100,
-        "factors": [
-          "foodModel",
-          "personalItemsRule"
-        ]
-      }
-    ],
-    "habitsBreakdown": [
-      {
-        "field": "bedtime",
-        "userValue": 2,
-        "candidateValue": 2,
-        "factor": 1
-      },
-      {
-        "field": "wakeTime",
-        "userValue": 2,
-        "candidateValue": 2,
-        "factor": 1
-      },
-      {
-        "field": "quietAfter",
-        "userValue": 3,
-        "candidateValue": 4,
-        "factor": 0.75
-      },
-      {
-        "field": "cleaning",
-        "userValue": 2,
-        "candidateValue": 2,
-        "factor": 1.0
-      },
-      {
-        "field": "dishes",
-        "userValue": 1,
-        "candidateValue": 2,
-        "factor": 0.666666666667
-      },
-      {
-        "field": "guests",
-        "userValue": 2,
-        "candidateValue": 3,
-        "factor": 0.666666666667
-      },
-      {
-        "field": "overnightGuests",
-        "userValue": 1,
-        "candidateValue": 2,
-        "factor": 0.666666666667
-      },
-      {
-        "field": "homeWorkDays",
-        "userValue": 2,
-        "candidateValue": 2,
-        "factor": 1.0
-      },
-      {
-        "field": "foodModel",
-        "userValue": 2,
-        "candidateValue": 2,
-        "factor": 1
-      },
-      {
-        "field": "personalItemsRule",
-        "userValue": 2,
-        "candidateValue": 2,
-        "factor": 1
-      }
-    ],
-    "scenarioBreakdown": [
-      {
-        "id": "mondayCleaning",
-        "userChoice": 2,
-        "candidateChoice": 3,
-        "score": 50,
-        "relation": "negotiable"
-      },
-      {
-        "id": "tuesdayGuests",
-        "userChoice": 4,
-        "candidateChoice": 2,
-        "score": 50,
-        "relation": "negotiable"
-      },
-      {
-        "id": "wednesdaySleep",
-        "userChoice": 1,
-        "candidateChoice": 1,
-        "score": 100,
-        "relation": "same"
-      },
-      {
-        "id": "thursdayWorkStudy",
-        "userChoice": 2,
-        "candidateChoice": 2,
-        "score": 100,
-        "relation": "same"
-      },
-      {
-        "id": "fridayExpenses",
-        "userChoice": 1,
-        "candidateChoice": 1,
-        "score": 100,
-        "relation": "same"
-      },
-      {
-        "id": "saturdayBelongings",
-        "userChoice": 1,
-        "candidateChoice": 1,
-        "score": 100,
-        "relation": "same"
-      },
-      {
-        "id": "sundayConflicts",
-        "userChoice": 2,
-        "candidateChoice": 3,
-        "score": 50,
-        "relation": "negotiable"
-      }
-    ],
-    "preferenceDifferences": [],
-    "priorityWarnings": [
-      {
-        "field": "budget",
-        "text": "Для тебя важен бюджет: диапазоны различаются, но пересекаются."
-      },
-      {
-        "field": "quiet",
-        "text": "Для тебя важна тишина: выбранные часы различаются."
-      },
-      {
-        "field": "guests",
-        "text": "Гости для тебя важны: вы указали разную частоту визитов."
-      }
-    ]
-  },
-  "excludedResult": {
-    "candidateId": "candidate-02",
-    "eligible": false,
-    "score": null,
-    "habitScore": null,
-    "scenarioScore": null,
-    "blockerCodes": [
-      "DISTRICTS_DISJOINT",
-      "BUDGET_DISJOINT",
-      "AGE_USER_REJECTS_CANDIDATE",
-      "AGE_CANDIDATE_REJECTS_USER",
-      "SEX_USER_REJECTS_CANDIDATE"
-    ],
-    "blockers": [
-      "Не совпадают выбранные районы",
-      "Нет общего диапазона аренды",
-      "Возраст кандидата вне выбранного диапазона",
-      "Возраст пользователя вне диапазона кандидата",
-      "Пол кандидата не подходит вашему предпочтению"
-    ],
-    "commonBudget": null,
-    "commonDistrictSelection": null,
-    "categoryScores": [],
-    "habitsBreakdown": [],
-    "scenarioBreakdown": [],
-    "preferenceDifferences": [],
-    "priorityWarnings": []
-  },
-  "summary": {
-    "candidateId": "candidate-01",
-    "eligible": true,
-    "score": 85,
-    "headline": "Много общего, но есть детали, которые стоит обсудить.",
-    "categoryScores": [
-      {
-        "id": "rhythm",
-        "label": "Режим дня",
-        "score": 92,
-        "factors": [
-          "bedtime",
-          "wakeTime",
-          "quietAfter"
-        ]
-      },
-      {
-        "id": "houseRoutine",
-        "label": "Бытовые привычки",
-        "score": 80,
-        "factors": [
-          "cleaning",
-          "dishes",
-          "guests",
-          "overnightGuests",
-          "homeWorkDays"
-        ]
-      },
-      {
-        "id": "sharedRules",
-        "label": "Совместные правила",
-        "score": 100,
-        "factors": [
-          "foodModel",
-          "personalItemsRule"
-        ]
-      }
-    ],
-    "matches": [
-      "Вы предпочитаете похожее время отхода ко сну.",
-      "Вам подходит одинаковый подход к покупке общих продуктов."
-    ],
-    "differences": [
-      "Твой бюджет 25 000–40 000 ₽, у кандидата 30 000–45 000 ₽; общий диапазон — 30 000–40 000 ₽.",
-      "Тебе нужна тишина с 23:00, а кандидату — с 00:00.",
-      "Ты приглашаешь гостей 1–2 раза в месяц, а кандидат — примерно раз в неделю."
-    ],
-    "questions": [
-      "Какой бюджет в пределах 30 000–40 000 ₽ на человека вам обоим подходит?",
-      "С какого времени вы готовы соблюдать тишину?",
-      "За сколько времени нужно предупреждать друг друга о гостях?"
-    ]
-  },
-  "details": {
-    "candidateId": "candidate-01",
-    "eligible": true,
-    "score": 85,
-    "habitScore": 88,
-    "scenarioScore": 79,
-    "categoryScores": [
-      {
-        "id": "rhythm",
-        "label": "Режим дня",
-        "score": 92,
-        "factors": [
-          "bedtime",
-          "wakeTime",
-          "quietAfter"
-        ]
-      },
-      {
-        "id": "houseRoutine",
-        "label": "Бытовые привычки",
-        "score": 80,
-        "factors": [
-          "cleaning",
-          "dishes",
-          "guests",
-          "overnightGuests",
-          "homeWorkDays"
-        ]
-      },
-      {
-        "id": "sharedRules",
-        "label": "Совместные правила",
-        "score": 100,
-        "factors": [
-          "foodModel",
-          "personalItemsRule"
-        ]
-      }
-    ],
-    "habitsBreakdown": [
-      {
-        "field": "bedtime",
-        "userValue": 2,
-        "candidateValue": 2,
-        "factor": 1
-      },
-      {
-        "field": "wakeTime",
-        "userValue": 2,
-        "candidateValue": 2,
-        "factor": 1
-      },
-      {
-        "field": "quietAfter",
-        "userValue": 3,
-        "candidateValue": 4,
-        "factor": 0.75
-      },
-      {
-        "field": "cleaning",
-        "userValue": 2,
-        "candidateValue": 2,
-        "factor": 1.0
-      },
-      {
-        "field": "dishes",
-        "userValue": 1,
-        "candidateValue": 2,
-        "factor": 0.666666666667
-      },
-      {
-        "field": "guests",
-        "userValue": 2,
-        "candidateValue": 3,
-        "factor": 0.666666666667
-      },
-      {
-        "field": "overnightGuests",
-        "userValue": 1,
-        "candidateValue": 2,
-        "factor": 0.666666666667
-      },
-      {
-        "field": "homeWorkDays",
-        "userValue": 2,
-        "candidateValue": 2,
-        "factor": 1.0
-      },
-      {
-        "field": "foodModel",
-        "userValue": 2,
-        "candidateValue": 2,
-        "factor": 1
-      },
-      {
-        "field": "personalItemsRule",
-        "userValue": 2,
-        "candidateValue": 2,
-        "factor": 1
-      }
-    ],
-    "scenarioBreakdown": [
-      {
-        "id": "mondayCleaning",
-        "userChoice": 2,
-        "candidateChoice": 3,
-        "score": 50,
-        "relation": "negotiable"
-      },
-      {
-        "id": "tuesdayGuests",
-        "userChoice": 4,
-        "candidateChoice": 2,
-        "score": 50,
-        "relation": "negotiable"
-      },
-      {
-        "id": "wednesdaySleep",
-        "userChoice": 1,
-        "candidateChoice": 1,
-        "score": 100,
-        "relation": "same"
-      },
-      {
-        "id": "thursdayWorkStudy",
-        "userChoice": 2,
-        "candidateChoice": 2,
-        "score": 100,
-        "relation": "same"
-      },
-      {
-        "id": "fridayExpenses",
-        "userChoice": 1,
-        "candidateChoice": 1,
-        "score": 100,
-        "relation": "same"
-      },
-      {
-        "id": "saturdayBelongings",
-        "userChoice": 1,
-        "candidateChoice": 1,
-        "score": 100,
-        "relation": "same"
-      },
-      {
-        "id": "sundayConflicts",
-        "userChoice": 2,
-        "candidateChoice": 3,
-        "score": 50,
-        "relation": "negotiable"
-      }
-    ],
-    "priorityWarnings": [
-      {
-        "field": "budget",
-        "text": "Для тебя важен бюджет: диапазоны различаются, но пересекаются."
-      },
-      {
-        "field": "quiet",
-        "text": "Для тебя важна тишина: выбранные часы различаются."
-      },
-      {
-        "field": "guests",
-        "text": "Гости для тебя важны: вы указали разную частоту визитов."
-      }
-    ],
-    "matches": [
-      "Вы предпочитаете похожее время отхода ко сну.",
-      "Вам подходит одинаковый подход к покупке общих продуктов."
-    ],
-    "differences": [
-      "Твой бюджет 25 000–40 000 ₽, у кандидата 30 000–45 000 ₽; общий диапазон — 30 000–40 000 ₽.",
-      "Тебе нужна тишина с 23:00, а кандидату — с 00:00.",
-      "Ты приглашаешь гостей 1–2 раза в месяц, а кандидат — примерно раз в неделю."
-    ],
-    "questions": [
-      "Какой бюджет в пределах 30 000–40 000 ₽ на человека вам обоим подходит?",
-      "С какого времени вы готовы соблюдать тишину?",
-      "За сколько времени нужно предупреждать друг друга о гостях?"
-    ],
-    "recommendations": [
-      "Обсудить общие часы тишины.",
-      "Согласовать правила приглашения гостей."
-    ],
-    "agreementsDraft": [
-      "Предложение к обсуждению: заранее предупреждать о визитах гостей.",
-      "Предложение к обсуждению: выбрать удобное обоим время тишины."
-    ],
-    "preferenceDifferences": []
+      "mondayMissedCleaning": 1,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 3,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 2
+    }
   },
   "storageExamples": {
     "loadMissing": {
@@ -600,50 +149,47 @@
       "ok": true,
       "status": "loaded",
       "profile": {
-        "schemaVersion": 4,
+        "schemaVersion": 5,
         "id": "user-local",
         "displayName": "Саша",
-        "age": 19,
+        "age": 25,
         "sex": "female",
         "preferredAgeMin": 18,
-        "preferredAgeMax": 26,
-        "preferredSex": "female",
-        "cityId": "kazan",
+        "preferredAgeMax": 100,
+        "preferredSex": "any",
+        "cityId": "moscow",
         "districtSelection": {
-          "mode": "selected",
-          "districtIds": [
-            "kazan-002",
-            "kazan-006"
-          ]
+          "mode": "all",
+          "districtIds": []
         },
-        "budgetMin": 25000,
-        "budgetMax": 40000,
+        "budgetMin": 5000,
+        "budgetMax": 700000,
         "bedtime": 2,
-        "bedtimeExact": "23:30",
-        "wakeTime": 2,
-        "quietAfter": 3,
-        "cleaning": 2,
-        "dishes": 1,
-        "guests": 2,
-        "overnightGuests": 1,
-        "homeWorkDays": 2,
-        "smokingTolerance": 1,
-        "petTolerance": 4,
-        "foodModel": 2,
-        "personalItemsRule": 2,
+        "wakeTime": 4,
+        "quietAfter": 6,
+        "bedtimeExact": null,
+        "cleaning": 4,
+        "dishes": 2,
+        "guests": 4,
+        "overnightGuests": 4,
+        "homeWorkDays": 4,
+        "smokingTolerance": 2,
+        "petTolerance": 3,
+        "foodModel": 4,
+        "personalItemsRule": 3,
         "priorities": [
-          "budget",
-          "quiet",
-          "guests"
+          "district"
         ],
+        "housingFormat": "offering_room",
+        "moveInTiming": "asap",
         "scenarioAnswers": {
-          "mondayCleaning": 2,
-          "tuesdayGuests": 4,
-          "wednesdaySleep": 1,
-          "thursdayWorkStudy": 2,
-          "fridayExpenses": 1,
-          "saturdayBelongings": 1,
-          "sundayConflicts": 2
+          "mondayMissedCleaning": 1,
+          "tuesdayPersonalItems": 1,
+          "wednesdayUnapprovedExpense": 3,
+          "thursdaySharedRoom": 1,
+          "fridayRepeatQuiet": 3,
+          "saturdayIllness": 2,
+          "sundayFutureRules": 2
         }
       }
     },
@@ -691,225 +237,5 @@
       "code": "INVALID",
       "message": "Кандидат отсутствует в каталоге."
     }
-  },
-  "inputErrorExamples": {
-    "validateWrongType": {
-      "valid": false,
-      "errors": {
-        "$": "Ожидается объект анкеты"
-      }
-    },
-    "validateMissingSex": {
-      "valid": false,
-      "errors": {
-        "sex": "Укажите свой пол"
-      }
-    },
-    "invalidUserError": {
-      "name": "TypeError",
-      "code": "INVALID_USER_PROFILE",
-      "details": {
-        "sex": "Укажите свой пол"
-      }
-    },
-    "invalidCandidateError": {
-      "name": "TypeError",
-      "code": "INVALID_CANDIDATE_PROFILE",
-      "candidateIndex": 0,
-      "details": {
-        "age": "Укажите возраст от 18 до 100 лет"
-      }
-    },
-    "invalidCandidatesError": {
-      "name": "TypeError",
-      "code": "INVALID_CANDIDATES",
-      "details": {
-        "$": "Ожидается массив кандидатов"
-      }
-    },
-    "duplicateCandidateIdError": {
-      "name": "TypeError",
-      "code": "DUPLICATE_CANDIDATE_ID",
-      "candidateId": "candidate-01"
-    },
-    "invalidMatchResultError": {
-      "name": "TypeError",
-      "code": "INVALID_MATCH_RESULT",
-      "details": {
-        "$": "Ожидается результат calculateCompatibility"
-      }
-    },
-    "mismatchedResultError": {
-      "name": "TypeError",
-      "code": "MISMATCHED_RESULT",
-      "details": {
-        "expectedCandidateId": "candidate-01",
-        "actualCandidateId": "candidate-02"
-      }
-    }
-  },
-  "excludedSummary": {
-    "candidateId": "candidate-02",
-    "eligible": false,
-    "score": null,
-    "blockers": [
-      "Не совпадают выбранные районы",
-      "Нет общего диапазона аренды",
-      "Возраст кандидата вне выбранного диапазона",
-      "Возраст пользователя вне диапазона кандидата",
-      "Пол кандидата не подходит вашему предпочтению"
-    ],
-    "blockerCodes": [
-      "DISTRICTS_DISJOINT",
-      "BUDGET_DISJOINT",
-      "AGE_USER_REJECTS_CANDIDATE",
-      "AGE_CANDIDATE_REJECTS_USER",
-      "SEX_USER_REJECTS_CANDIDATE"
-    ]
-  },
-  "excludedDetails": {
-    "candidateId": "candidate-02",
-    "eligible": false,
-    "score": null,
-    "blockers": [
-      "Не совпадают выбранные районы",
-      "Нет общего диапазона аренды",
-      "Возраст кандидата вне выбранного диапазона",
-      "Возраст пользователя вне диапазона кандидата",
-      "Пол кандидата не подходит вашему предпочтению"
-    ],
-    "blockerCodes": [
-      "DISTRICTS_DISJOINT",
-      "BUDGET_DISJOINT",
-      "AGE_USER_REJECTS_CANDIDATE",
-      "AGE_CANDIDATE_REJECTS_USER",
-      "SEX_USER_REJECTS_CANDIDATE"
-    ]
-  },
-  "preferenceDifferenceCase": {
-    "description": "Скопировать user и eligibleCandidate, затем заменить только перечисленные поля. B/Q/S неизменны.",
-    "userOverrides": {
-      "priorities": [
-        "smoking",
-        "pets"
-      ]
-    },
-    "candidateOverrides": {
-      "smokingTolerance": 2,
-      "petTolerance": 5
-    },
-    "expectedPreferenceDifferences": [
-      {
-        "field": "smokingTolerance",
-        "userValue": 1,
-        "candidateValue": 2
-      },
-      {
-        "field": "petTolerance",
-        "userValue": 4,
-        "candidateValue": 5
-      }
-    ],
-    "expectedPriorityWarningFields": [
-      "smoking",
-      "pets"
-    ],
-    "expectedScores": {
-      "habitScore": 88,
-      "scenarioScore": 79,
-      "score": 85
-    },
-    "expectedPriorityWarnings": [
-      {
-        "field": "smoking",
-        "text": "Для тебя важно отношение к курению: предпочтения различаются."
-      },
-      {
-        "field": "pets",
-        "text": "Для тебя важно отношение к животным: предпочтения различаются."
-      }
-    ]
-  },
-  "exactBedtimeExamples": [
-    {
-      "bedtime": 1,
-      "bedtimeExact": "06:00",
-      "valid": true
-    },
-    {
-      "bedtime": 1,
-      "bedtimeExact": "22:30",
-      "valid": true
-    },
-    {
-      "bedtime": 2,
-      "bedtimeExact": "23:00",
-      "valid": true
-    },
-    {
-      "bedtime": 2,
-      "bedtimeExact": "00:00",
-      "valid": true
-    },
-    {
-      "bedtime": 2,
-      "bedtimeExact": "00:30",
-      "valid": true
-    },
-    {
-      "bedtime": 3,
-      "bedtimeExact": "01:00",
-      "valid": false
-    },
-    {
-      "bedtime": 3,
-      "bedtimeExact": "05:30",
-      "valid": true
-    },
-    {
-      "bedtime": 4,
-      "bedtimeExact": null,
-      "valid": true
-    },
-    {
-      "bedtime": 1,
-      "bedtimeExact": "00:00",
-      "valid": false
-    },
-    {
-      "bedtime": 2,
-      "bedtimeExact": "01:00",
-      "valid": true
-    },
-    {
-      "bedtime": 3,
-      "bedtimeExact": "23:30",
-      "valid": false
-    },
-    {
-      "bedtime": 2,
-      "bedtimeExact": "23:45",
-      "valid": false
-    },
-    {
-      "bedtime": 2,
-      "bedtimeExact": "24:00",
-      "valid": false
-    },
-    {
-      "bedtime": 2,
-      "bedtimeExact": "5:30",
-      "valid": false
-    },
-    {
-      "bedtime": 4,
-      "bedtimeExact": "00:00",
-      "valid": false
-    },
-    {
-      "bedtime": 3,
-      "bedtimeExact": "01:30",
-      "valid": true
-    }
-  ]
+  }
 }
