@@ -1,5 +1,4 @@
-/* Визуальный черновик: только память вкладки; без matching и localStorage.
-   Вопросы и семь историй дословно перенесены из утверждённого документа. */
+/* Анкета схемы 5: незавершённые ответы хранятся только в памяти вкладки. */
 (() => {
   'use strict';
   const questions = Object.fromEntries(Object.entries(window.RoomMatchQuestions).map(([key,item]) => [key, {title:item.label, options:item.options.map(option=>option.label), values:item.options.map(option=>option.value)}]));
@@ -8,9 +7,9 @@
   const stories=window.RoomMatchScenarios.map((story,index)=>({...story,options:story.options.map(option=>option.label),scene:['🧽','🫖','🌙','💻','🥑','☕','🤝'][index]}));
   const cities=window.RoomMatchGeo.map(city=>[city.id,city.name]);
   const priorities = [['budget','Бюджет'],['district','Район'],['quiet','Тишина'],['cleaning','Чистота'],['guests','Гости'],['smoking','Курение'],['pets','Питомцы'],['personalItems','Личные вещи']];
-  const names = ['О себе','Жильё','Привычки','Границы и контакты','Неделя'];
+  const names = ['О себе','Жильё','Привычки','Границы и контакты','Неделя · по желанию'];
   const routes = ['form/about','form/housing','form/habits','form/boundaries'];
-  const groups = [['displayName','age','sex','preferredAgeMin','preferredAgeMax','preferredSex'],['cityId','districtSelection','budgetMin','budgetMax'],['bedtime','wakeTime','quietAfter','cleaning','dishes','guests','overnightGuests','homeWorkDays'],['smokingTolerance','petTolerance','foodModel','personalItemsRule']];
+  const groups = [['displayName','age','sex','preferredAgeMin','preferredAgeMax','preferredSex'],['cityId','districtSelection','budgetMin','budgetMax','housingFormat','moveInTiming'],['bedtime','wakeTime','quietAfter','cleaning','dishes','guests','overnightGuests','homeWorkDays'],['smokingTolerance','petTolerance','foodModel','personalItemsRule']];
   const emptyDraft=()=>({priorities:[], scenarioAnswers:{}, districtIds:[], anyDistrict:false, contacts:{}, exactEnabled:false});
   const draft=emptyDraft();
   const changed=()=>window.RoomMatchApp?.invalidate();
@@ -37,10 +36,10 @@
     return 'Проверь формат или удали необязательный контакт. Используй вымышленные данные.';
   }
   function profile() {
-    const result={schemaVersion:4,id:'user-local',displayName:(draft.displayName||'').trim(),sex:draft.sex,preferredSex:draft.preferredSex,cityId:draft.cityId,
+    const result={schemaVersion:5,id:'user-local',displayName:(draft.displayName||'').trim(),sex:draft.sex,preferredSex:draft.preferredSex,cityId:draft.cityId,
       districtSelection:{mode:draft.anyDistrict?'all':'selected',districtIds:draft.anyDistrict?[]:[...draft.districtIds]},
       bedtimeExact:draft.bedtime===4 || !draft.exactEnabled ? null : (draft.bedtimeExact||''),
-      priorities:[...draft.priorities],scenarioAnswers:{...draft.scenarioAnswers},aboutMe:draft.aboutMe||''};
+      priorities:[...draft.priorities],scenarioAnswers:stories.every(story=>[1,2,3,4].includes(draft.scenarioAnswers[story.id]))?{...draft.scenarioAnswers}:null,aboutMe:draft.aboutMe||''};
     for(const key of ['age','preferredAgeMin','preferredAgeMax','budgetMin','budgetMax']) result[key]=int(draft[key]);
     for(const key of Object.keys(window.RoomMatchQuestions)) result[key]=draft[key];
     if(draft.guests===1)result.overnightGuests=1;
@@ -102,7 +101,7 @@
       const isWeek=route.startsWith('week/');
       const step=isWeek?4:routes.indexOf(route);
       const day=isWeek?Number(route.split('/')[1])-1:0;
-      const currentFields=isWeek?[stories[day].id]:[...groups[step],'bedtimeExact','aboutMe','priorities','contact.telegram','contact.vk','contact.max'];
+      const currentFields=isWeek?[stories[day].id]:[...groups[step],'bedtimeExact','aboutMe','priorities','contact.telegram','contact.vk','contact.max','$'];
       errors=Object.fromEntries(Object.entries(errors).filter(([key])=>currentFields.includes(key)));
       if(step!==2 || !draft.bedtime || draft.bedtime===4 || !draft.exactEnabled)delete errors.bedtimeExact;
       if(!draft.guests || draft.guests===1)delete errors.overnightGuests;
@@ -155,11 +154,11 @@
       }
       container.replaceChildren();
       const wrap=el('div','container draft-workflow');
-      const heading=el('div','page-heading');heading.append(el('span','eyebrow','Твой путь к комфортному соседству'),el('h1','',isWeek?'Неделя вместе':'Анкета'),el('p','','Анкета сохраняется на этом устройстве после завершения семи историй. Описание и контакты остаются только в памяти вкладки.'));
+      const heading=el('div','page-heading');heading.append(el('span','eyebrow','Твой путь к комфортному соседству'),el('h1','',isWeek?'Неделя вместе':'Анкета'),el('p','','Первый подбор доступен сразу после анкеты. «Неделя вместе» — по желанию. Сохранение на устройстве можно включить отдельно в профиле.'));
       const stepper=el('nav','stepper');stepper.setAttribute('aria-label','Этапы новой анкеты');
       names.forEach((name,i)=>{
         const item=el('span','stepper-item'+(i===step?' on':i<step?' done':''));if(i===step)item.setAttribute('aria-current','step');
-        const dot=el('span','stepper-dot',i<step?'✓':String(i+1));dot.setAttribute('aria-hidden','true');item.append(dot,el('span','step-name',name));item.setAttribute('aria-label',name+': '+(i===step?'текущий этап':i<step?'завершён':'предстоит'));stepper.append(item);if(i<4)stepper.append(el('span','stepper-connector'));
+        const done=i<4?Object.keys(validateStep(i)).length===0:profile().scenarioAnswers!==null;item.className='stepper-item'+(i===step?' on':done?' done':'');const dot=el('span','stepper-dot',done&&i!==step?'✓':String(i+1));dot.setAttribute('aria-hidden','true');item.append(dot,el('span','step-name',name));item.setAttribute('aria-label',name+': '+(i===step?'текущий этап':done?'завершён':'предстоит'));stepper.append(item);if(i<4)stepper.append(el('span','stepper-connector'));
       });heading.append(stepper);wrap.append(heading);
       const layout=el('div',isWeek?'week-layout':'wizard-layout');
       const card=el('form',isWeek?'panel week-card':'panel wizard-card');card.noValidate=true;
@@ -184,7 +183,7 @@
           const input=el('input','');input.type='radio';input.name='draft-'+story.id;input.id='draft-'+story.id+'-'+i;input.value=String(i+1);input.checked=selected;describe(input,story.id);
           input.addEventListener('change',()=>{draft.scenarioAnswers[story.id]=i+1;changed();delete errors[story.id];redraw(input.id);});label.append(input,el('span','',text));options.append(label);
         });box.append(options,errorNode(story.id));body.append(box);
-        body.append(footer(day? 'week/'+day:'form/boundaries', '',day===6?'Посмотреть подбор →':'Следующий день →'));
+        body.append(footer(day? 'week/'+day:'matches', '',day===6?'Обновить подбор →':'Следующий день →'),link('Вернуться к подбору без завершения недели','#/matches','text-link'));
       }else{
         const topline=el('div','topline');topline.append(el('h2','',names[step]),el('span','pill','Шаг '+(step+1)+' из 4'));card.append(topline);body.append(summary);
         if(step===0){
@@ -198,9 +197,9 @@
             slider.addEventListener('input',()=>{draft[key]=slider.value;changed();const input=container.querySelector('#draft-'+key);if(input)input.value=slider.value;slider.setAttribute('aria-valuetext',slider.value+' лет');});label.append(slider);ages.append(label);
           });body.append(ages,choices('preferredSex'));
         } else if(step===1){
-          const label=el('label','field');label.append(el('span','label','Где хочешь жить?'),el('span','hint','Подбираем людей, которые ищут жильё в подходящем месте'));
+          const label=el('label','field');label.append(el('span','label','Где хочешь жить?'),el('span','hint','RoomMatch работает в тестовом режиме. Больше всего демонстрационных анкет доступно для Москвы; в остальных городах выбор пока ограничен.'));
           const select=el('select','select');select.id='draft-cityId';select.name='cityId';const empty=el('option','','Выбери город');empty.value='';select.append(empty);cities.forEach(([id,name])=>{const option=el('option','',name);option.value=id;select.append(option)});select.value=draft.cityId||'';describe(select,'cityId');
-          select.addEventListener('change',()=>{draft.cityId=select.value;draft.districtQuery='';changed();draft.anyDistrict=false;draft.districtIds=[];notice='При смене города выбор районов сброшен.';delete errors.cityId;delete errors.districtSelection;redraw(select.id)});label.append(select,errorNode('cityId'));body.append(label);
+          select.addEventListener('change',()=>{draft.cityId=select.value;draft.districtQuery='';draft.anyDistrict=false;draft.districtIds=[];changed();notice='При смене города выбор районов сброшен.';delete errors.cityId;delete errors.districtSelection;redraw(select.id)});label.append(select,errorNode('cityId'));body.append(label);
           const districts=el('fieldset','field draft-fieldset');districts.append(el('legend','label','Районы'));
           const allLabel=el('label','draft-checkbox');const all=el('input','');all.type='checkbox';all.id='draft-anyDistrict';all.checked=draft.anyDistrict;all.disabled=!draft.cityId;describe(all,'districtSelection');all.addEventListener('change',()=>{draft.anyDistrict=all.checked;changed();if(all.checked)draft.districtIds=[];delete errors.districtSelection;redraw(all.id)});allLabel.append(all,el('span','','Рассмотрю любой район города'));districts.append(allLabel);
           const divisions=selectedDivisions();
@@ -212,9 +211,9 @@
             const options=el('div','options draft-districts');
             function filterDistricts(){const query=(draft.districtQuery||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е');let visible=0;for(const label of options.children){label.hidden=!label.textContent.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').includes(query);if(!label.hidden)visible++;}count.textContent='Найдено районов: '+visible+'. Выбрано: '+draft.districtIds.length;}
             search.addEventListener('input',()=>{draft.districtQuery=search.value;filterDistricts();});
-            districts.append(searchLabel,count);divisions.forEach(item=>{const label=el('label','option draft-choice'+(draft.districtIds.includes(item.id)?' selected':''));const input=el('input','');input.type='checkbox';input.id='draft-district-'+item.id;input.checked=draft.districtIds.includes(item.id);input.addEventListener('change',()=>{changed();draft.districtIds=input.checked?[...draft.districtIds,item.id]:draft.districtIds.filter(id=>id!==item.id);delete errors.districtSelection;redraw(input.id)});label.append(input,el('span','',item.name));options.append(label)});districts.append(options);filterDistricts();}
+            districts.append(searchLabel,count);divisions.forEach(item=>{const label=el('label','option draft-choice'+(draft.districtIds.includes(item.id)?' selected':''));const input=el('input','');input.type='checkbox';input.id='draft-district-'+item.id;input.checked=draft.districtIds.includes(item.id);input.addEventListener('change',()=>{draft.districtIds=input.checked?[...draft.districtIds,item.id]:draft.districtIds.filter(id=>id!==item.id);changed();delete errors.districtSelection;redraw(input.id)});label.append(input,el('span','',item.name));options.append(label)});districts.append(options);filterDistricts();}
           districts.append(errorNode('districtSelection'));body.append(districts);
-          const budget=el('fieldset','field draft-fieldset');budget.append(el('legend','label','Какой бюджет комфортен?'),el('p','hint','Аренда в месяц на одного человека, без коммунальных платежей'));const row=el('div','two-cols');row.append(field('budgetMin','От, ₽','number'),field('budgetMax','До, ₽','number'));budget.append(row);body.append(budget);
+          const budget=el('fieldset','field draft-fieldset');budget.append(el('legend','label','Какой бюджет комфортен?'),el('p','hint','Аренда в месяц на одного человека, без коммунальных платежей'));const row=el('div','two-cols');row.append(field('budgetMin','Минимальный бюджет, ₽','number'),field('budgetMax','Максимальный бюджет, ₽','number'));budget.append(row);body.append(budget,choices('housingFormat'),choices('moveInTiming'),el('p','hint','«Позже» означает позже трёх месяцев. Точную дату можно обсудить лично.'));
         }else if(step===2){
           body.append(choices('bedtime'));
           if(draft.bedtime && draft.bedtime!==4){const label=el('label','draft-checkbox');const input=el('input','');input.type='checkbox';input.id='draft-exactEnabled';input.checked=draft.exactEnabled;input.addEventListener('change',()=>{draft.exactEnabled=input.checked;changed();delete errors.bedtimeExact;redraw(input.id)});label.append(input,el('span','','Хочу уточнить время'));body.append(label);if(draft.exactEnabled)body.append(field('bedtimeExact','Точное время сна','time','Шаг 30 минут. Время должно соответствовать выбранному варианту сна.'));}
@@ -232,7 +231,7 @@
           if(draft.platform){const input=el('input','input');input.id='draft-contact';input.value=draft.contacts[draft.platform]||'';input.setAttribute('aria-label','Необязательный контакт '+draft.platform);input.placeholder=draft.platform==='max'?'HTTPS-ссылка max.ru':'Ник или HTTPS-ссылка';input.addEventListener('input',()=>{draft.contacts[draft.platform]=input.value});describe(input,'contact.'+draft.platform);contacts.append(input)}
           ['telegram','vk','max'].forEach(id=>contacts.append(errorNode('contact.'+id)));body.append(contacts);
         }
-        body.append(footer(step?routes[step-1]:'home',step===3?'week/1':routes[step+1],step===3?'К «Неделе вместе» →':'Далее →'));
+        body.append(footer(step?routes[step-1]:'home',step===3?'week/1':routes[step+1],step===3?'Посмотреть подбор →':'Далее →'));
       }
       const message=el('p','draft-status hint',notice);message.setAttribute('role','status');body.append(message);
       card.append(body);
@@ -240,11 +239,11 @@
         event.preventDefault();
         errors=isWeek?(draft.scenarioAnswers[stories[day].id]?{}:{[stories[day].id]:'Выбери один из четырёх вариантов.'}):validateStep(step);
         if(Object.keys(errors).length){redraw();container.querySelector('.draft-errors')?.focus();return;}
-        if(isWeek && day===6){window.RoomMatchApp.completeQuestionnaire();return;}
+        if((isWeek && day===6)||(!isWeek && step===3)){window.RoomMatchApp.completeQuestionnaire();return;}
         go(isWeek?'week/'+(day+2):step===3?'week/1':routes[step+1]);
       });
       const aside=el('aside','aside-card');aside.append(el('div','aside-icon',['🌿','🏠','☕','🔐','🌙'][step]),el('h3','',['Каждому — своё комфортное соседство','Ищем в твоём городе','Совместный быт начинается с мелочей','Границы важны','Представь обычную жизнь'][step]),el('p','',isWeek?'Не нужно искать идеальный ответ. Выбирай то, что действительно предложишь в такой ситуации.':'Не оцениваем характер. Ответы помогают заранее обсудить совместный быт.'),el('div','accent-line'));
-      ['18+ · учебный прототип','Никакой отправки данных на сервер','Ответы можно изменить позже'].forEach(text=>aside.append(el('div','aside-tick','✓ '+text)));aside.append(el('p','hint','Сохраняем только полную проверенную анкету. Необязательное описание и контакты не восстанавливаются после обновления страницы.'));
+      ['18+ · учебный прототип','Никакой отправки данных на сервер','Ответы можно изменить позже'].forEach(text=>aside.append(el('div','aside-tick','✓ '+text)));aside.append(el('p','hint','Анкета сохраняется только по твоему выбору в профиле. Необязательное описание и контакты не восстанавливаются после обновления страницы.'));
       layout.append(card,aside);wrap.append(layout);container.append(wrap);
     }
   };

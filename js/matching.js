@@ -1,36 +1,47 @@
 (function () {
   "use strict";
 
-  const SCENARIO_IDS = ["mondayCleaning", "tuesdayGuests", "wednesdaySleep",
-    "thursdayWorkStudy", "fridayExpenses", "saturdayBelongings", "sundayConflicts"];
+  const SCENARIO_IDS = ["mondayMissedCleaning", "tuesdayPersonalItems",
+    "wednesdayUnapprovedExpense", "thursdaySharedRoom", "fridayRepeatQuiet",
+    "saturdayIllness", "sundayFutureRules"];
   const ANSWER_LIMITS = {
     bedtime: 4, wakeTime: 4, quietAfter: 6, cleaning: 4, dishes: 4,
     guests: 4, overnightGuests: 4, homeWorkDays: 4, smokingTolerance: 4,
     petTolerance: 5, foodModel: 4, personalItemsRule: 3
   };
   const FACTOR_GROUPS = [
-    { id: "rhythm", label: "Режим дня", factors: ["bedtime", "wakeTime", "quietAfter"] },
-    { id: "houseRoutine", label: "Бытовые привычки",
-      factors: ["cleaning", "dishes", "guests", "overnightGuests", "homeWorkDays"] },
-    { id: "sharedRules", label: "Совместные правила", factors: ["foodModel", "personalItemsRule"] }
+    { id: "rhythmNoise", label: "Режим и шум", weight: 24,
+      factors: ["bedtime", "wakeTime", "quietAfter"], priorities: ["quiet"] },
+    { id: "cleanliness", label: "Чистота и обязанности", weight: 20,
+      factors: ["cleaning", "dishes"], priorities: ["cleaning"] },
+    { id: "guestBoundaries", label: "Гости и личные границы", weight: 19,
+      factors: ["guests", "overnightGuests", "personalItemsRule"],
+      priorities: ["guests", "personalItems"] },
+    { id: "sharedFinances", label: "Финансы и общие расходы", weight: 20,
+      factors: ["foodModel"], priorities: [] },
+    { id: "homeWork", label: "Работа/учёба дома", weight: 17,
+      factors: ["homeWorkDays"], priorities: [] }
   ];
-  const FACTOR_FIELDS = FACTOR_GROUPS.flatMap(group => group.factors);
   const PRIORITY_IDS = new Set(["budget", "district", "quiet", "cleaning", "guests",
     "smoking", "pets", "personalItems"]);
   const PROFILE_FIELDS = new Set(["schemaVersion", "id", "displayName", "age", "sex",
     "preferredAgeMin", "preferredAgeMax", "preferredSex", "cityId", "districtSelection",
-    "budgetMin", "budgetMax", "bedtimeExact", "priorities", "scenarioAnswers", "aboutMe",
+    "budgetMin", "budgetMax", "housingFormat", "moveInTiming", "bedtimeExact",
+    "priorities", "scenarioAnswers", "aboutMe",
     ...Object.keys(ANSWER_LIMITS)]);
   const REQUIRED_FIELDS = [...PROFILE_FIELDS].filter(field => field !== "aboutMe");
-  const TENSION_PAIRS = {
-    mondayCleaning: new Set(["1-4"]),
-    tuesdayGuests: new Set(["2-3", "3-4"]),
-    wednesdaySleep: new Set(["1-3", "3-4"]),
-    thursdayWorkStudy: new Set(),
-    fridayExpenses: new Set(["2-4"]),
-    saturdayBelongings: new Set(["1-4", "3-4"]),
-    sundayConflicts: new Set()
+  const CLOSE_PAIRS = {
+    mondayMissedCleaning: new Set(["1-2", "2-3", "2-4", "3-4"]),
+    tuesdayPersonalItems: new Set(["1-2", "2-3", "3-4"]),
+    wednesdayUnapprovedExpense: new Set(["1-2", "1-3", "2-4", "3-4"]),
+    thursdaySharedRoom: new Set(["1-2", "1-4", "2-3"]),
+    fridayRepeatQuiet: new Set(["1-2", "1-3", "2-4"]),
+    saturdayIllness: new Set(["1-2", "1-3", "2-3"]),
+    sundayFutureRules: new Set(["1-2", "1-4", "2-4"])
   };
+  const HOUSING_FORMATS = new Set(["seeking_room", "offering_room", "joint_rent"]);
+  const MOVE_IN_TIMINGS = new Set(["asap", "within_month", "within_three_months",
+    "later", "flexible"]);
   const BLOCKER_TEXT = {
     CITY_MISMATCH: "Не совпадают города",
     DISTRICTS_DISJOINT: "Не совпадают выбранные районы",
@@ -38,7 +49,9 @@
     AGE_USER_REJECTS_CANDIDATE: "Возраст кандидата вне выбранного диапазона",
     AGE_CANDIDATE_REJECTS_USER: "Возраст пользователя вне диапазона кандидата",
     SEX_USER_REJECTS_CANDIDATE: "Пол кандидата не подходит вашему предпочтению",
-    SEX_CANDIDATE_REJECTS_USER: "Ваш пол не подходит предпочтению кандидата"
+    SEX_CANDIDATE_REJECTS_USER: "Ваш пол не подходит предпочтению кандидата",
+    HOUSING_FORMAT_MISMATCH: "Не совпадают форматы поиска жилья",
+    MOVE_IN_TIMING_MISMATCH: "Не совпадают сроки заселения"
   };
   const PRIORITY_TEXT = {
     budget: "Для тебя важен бюджет: диапазоны различаются, но пересекаются.",
@@ -66,6 +79,15 @@
     return Number.isInteger(value) && value >= minimum && value <= maximum;
   }
 
+  function isCandidateId(id) {
+    if (typeof id !== "string") return false;
+    const match = /^candidate-(\d+)$/.exec(id);
+    if (!match) return false;
+    const number = Number(match[1]);
+    return integerInRange(number, 1, 2050) &&
+      id === `candidate-${String(number).padStart(2, "0")}`;
+  }
+
   function exactTimeMatches(bedtime, value) {
     if (value === null) return true;
     if (typeof value !== "string" || !/^\d{2}:(00|30)$/.test(value)) return false;
@@ -89,15 +111,15 @@
     for (const key of REQUIRED_FIELDS) {
       if (!Object.hasOwn(profile, key)) setError(errors, key, "Заполните обязательное поле");
     }
-    if (profile.schemaVersion !== 4) {
-      setError(errors, "schemaVersion", "Ожидается версия анкеты 4");
+    if (profile.schemaVersion !== 5) {
+      setError(errors, "schemaVersion", "Ожидается версия анкеты 5");
     }
-    if (typeof profile.id !== "string" ||
-        (profile.id !== "user-local" && !/^candidate-(0[1-9]|[1-4]\d|50)$/.test(profile.id))) {
+    if (profile.id !== "user-local" && !isCandidateId(profile.id)) {
       setError(errors, "id", "Укажите допустимый идентификатор анкеты");
     }
     if (typeof profile.displayName !== "string" ||
-        profile.displayName.trim().length < 2 || profile.displayName.trim().length > 30) {
+        profile.displayName.trim().length < 2 || profile.displayName.trim().length > 30 ||
+        /@|https?:\/\/|www\.|(?:\+?\d[\s().-]*){10,}/i.test(profile.displayName)) {
       setError(errors, "displayName", "Введите псевдоним длиной 2–30 символов");
     }
     if (!integerInRange(profile.age, 18, 100)) {
@@ -165,6 +187,12 @@
       setError(errors, "budgetMin", "Минимальный бюджет не должен превышать максимальный");
       setError(errors, "budgetMax", "Максимальный бюджет не должен быть меньше минимального");
     }
+    if (!HOUSING_FORMATS.has(profile.housingFormat)) {
+      setError(errors, "housingFormat", "Выберите формат поиска жилья");
+    }
+    if (!MOVE_IN_TIMINGS.has(profile.moveInTiming)) {
+      setError(errors, "moveInTiming", "Выберите срок заселения");
+    }
     for (const [field, maximum] of Object.entries(ANSWER_LIMITS)) {
       if (!integerInRange(profile[field], 1, maximum)) {
         setError(errors, field, "Выберите допустимый ответ");
@@ -186,7 +214,9 @@
       setError(errors, "priorities", "Выберите до трёх разных принципиальных условий");
     }
     const answers = profile.scenarioAnswers;
-    if (!isPlainObject(answers)) {
+    if (answers === null && profile.id === "user-local") {
+      // A complete short questionnaire may be scored before the optional quest.
+    } else if (!isPlainObject(answers)) {
       setError(errors, "scenarioAnswers", "Ответы на семь историй должны быть объектом");
     } else {
       for (const key of Object.keys(answers)) {
@@ -217,9 +247,8 @@
 
   function assertValidRole(profile, role, candidateIndex) {
     const validation = validateProfile(profile);
-    const expectedId = role === "user" ? "user-local" : /^candidate-(0[1-9]|[1-4]\d|50)$/;
-    if (validation.valid && (role === "user" ? profile.id !== expectedId :
-        !expectedId.test(profile.id))) {
+    if (validation.valid && (role === "user" ? profile.id !== "user-local" :
+        !isCandidateId(profile.id))) {
       validation.valid = false;
       setError(validation.errors, "id", "Недопустимый идентификатор для этой роли");
     }
@@ -264,13 +293,25 @@
   function scenarioScore(id, userChoice, candidateChoice) {
     if (userChoice === candidateChoice) return { score: 100, relation: "same" };
     const pair = `${Math.min(userChoice, candidateChoice)}-${Math.max(userChoice, candidateChoice)}`;
-    return TENSION_PAIRS[id].has(pair) ? { score: 0, relation: "tension" } :
-      { score: 50, relation: "negotiable" };
+    return CLOSE_PAIRS[id].has(pair) ? { score: 75, relation: "close" } :
+      { score: 50, relation: "different" };
   }
 
   function sameDistrictChoice(left, right) {
     return left.mode === right.mode && left.districtIds.length === right.districtIds.length &&
       left.districtIds.every(id => right.districtIds.includes(id));
+  }
+
+  function priorityValues(profile, field) {
+    if (field === "budget") return { min: profile.budgetMin, max: profile.budgetMax };
+    if (field === "district") return { mode: profile.districtSelection.mode,
+      districtIds: [...profile.districtSelection.districtIds] };
+    if (field === "guests") return { guests: profile.guests,
+      overnightGuests: profile.overnightGuests };
+    return profile[{
+      quiet: "quietAfter", cleaning: "cleaning", smoking: "smokingTolerance",
+      pets: "petTolerance", personalItems: "personalItemsRule"
+    }[field]];
   }
 
   function priorityWarnings(user, candidate) {
@@ -284,10 +325,61 @@
       pets: user.petTolerance !== candidate.petTolerance,
       personalItems: user.personalItemsRule !== candidate.personalItemsRule
     };
-    return user.priorities.filter(id => differences[id]).map(field => ({
-      field, text: field === "guests" && user.guests === candidate.guests ?
-        "Гости для тебя важны: ответы о ночёвках различаются." : PRIORITY_TEXT[field]
+    const order = [...user.priorities, ...candidate.priorities.filter(id =>
+      !user.priorities.includes(id))];
+    return order.filter(field => differences[field]).map(field => ({
+      field,
+      owner: user.priorities.includes(field) ?
+        (candidate.priorities.includes(field) ? "both" : "user") : "candidate",
+      userValue: priorityValues(user, field),
+      candidateValue: priorityValues(candidate, field)
     }));
+  }
+
+  function housingFormatsCompatible(userFormat, candidateFormat) {
+    return userFormat === "joint_rent" ? candidateFormat === "joint_rent" :
+      (userFormat === "seeking_room" && candidateFormat === "offering_room") ||
+      (userFormat === "offering_room" && candidateFormat === "seeking_room");
+  }
+
+  function moveInTimingsCompatible(userTiming, candidateTiming) {
+    return userTiming === "flexible" || candidateTiming === "flexible" ||
+      (userTiming === "later") === (candidateTiming === "later");
+  }
+
+  function householdScores(user, candidate) {
+    const includeOvernight = user.guests !== 1 && candidate.guests !== 1;
+    const categories = FACTOR_GROUPS.map(group => {
+      const fields = group.factors.filter(field => field !== "overnightGuests" || includeOvernight);
+      const breakdown = fields.map(field => ({ field, userValue: user[field],
+        candidateValue: candidate[field], factor: factor(field, user[field], candidate[field]) }));
+      const similarity = breakdown.reduce((sum, item) => sum + item.factor, 0) / breakdown.length;
+      const userMultiplier = group.priorities.some(id => user.priorities.includes(id)) ? 1.2 : 1;
+      const candidateMultiplier = group.priorities.some(id => candidate.priorities.includes(id)) ? 1.2 : 1;
+      return { group, fields, breakdown, similarity,
+        userRawWeight: group.weight * userMultiplier,
+        candidateRawWeight: group.weight * candidateMultiplier };
+    });
+    const userTotal = categories.reduce((sum, item) => sum + item.userRawWeight, 0);
+    const candidateTotal = categories.reduce((sum, item) => sum + item.candidateRawWeight, 0);
+    const userScore = 100 * categories.reduce((sum, item) =>
+      sum + item.similarity * item.userRawWeight / userTotal, 0);
+    const candidateScore = 100 * categories.reduce((sum, item) =>
+      sum + item.similarity * item.candidateRawWeight / candidateTotal, 0);
+    const rawH = userScore + candidateScore === 0 ? 0 :
+      2 * userScore * candidateScore / (userScore + candidateScore);
+    return {
+      preliminaryScore: Math.round(rawH),
+      individualWeightedScores: { user: userScore, candidate: candidateScore },
+      categoryScores: categories.map(item => ({
+        id: item.group.id, label: item.group.label,
+        score: Math.round(100 * item.similarity),
+        userWeight: item.userRawWeight / userTotal,
+        candidateWeight: item.candidateRawWeight / candidateTotal,
+        factors: [...item.fields]
+      })),
+      habitsBreakdown: categories.flatMap(item => item.breakdown)
+    };
   }
 
   function calculateValidated(user, candidate) {
@@ -313,44 +405,58 @@
     if (candidate.preferredSex !== "any" && candidate.preferredSex !== user.sex) {
       blockerCodes.push("SEX_CANDIDATE_REJECTS_USER");
     }
+    if (!housingFormatsCompatible(user.housingFormat, candidate.housingFormat)) {
+      blockerCodes.push("HOUSING_FORMAT_MISMATCH");
+    }
+    if (!moveInTimingsCompatible(user.moveInTiming, candidate.moveInTiming)) {
+      blockerCodes.push("MOVE_IN_TIMING_MISMATCH");
+    }
     const blockers = blockerCodes.map(code => BLOCKER_TEXT[code]);
     if (blockerCodes.length > 0) {
       return {
-        candidateId: candidate.id, eligible: false, score: null, habitScore: null,
-        scenarioScore: null, blockerCodes, blockers, commonBudget: null,
-        commonDistrictSelection: null, categoryScores: [], habitsBreakdown: [],
-        scenarioBreakdown: [], preferenceDifferences: [], priorityWarnings: []
+        candidateId: candidate.id, eligible: false,
+        stage: user.scenarioAnswers === null ? "preliminary" : "full",
+        scoreKind: user.scenarioAnswers === null ? "H" : "S",
+        score: null, preliminaryScore: null, conflictScore: null, finalScore: null,
+        individualWeightedScores: null, habitScore: null, scenarioScore: null,
+        blockerCodes, blockers, commonBudget: null, commonDistrictSelection: null,
+        housingMatch: null, moveInMatch: null, categoryScores: [], habitsBreakdown: [],
+        scenarioBreakdown: [], preferenceDifferences: [], priorityWarnings: [], missingData: []
       };
     }
-    const habitsBreakdown = FACTOR_FIELDS.map(field => ({
-      field, userValue: user[field], candidateValue: candidate[field],
-      factor: factor(field, user[field], candidate[field])
-    }));
-    const habitScore = Math.round(100 * habitsBreakdown.reduce((total, item) => total + item.factor, 0) / 10);
-    const categoryScores = FACTOR_GROUPS.map(group => ({
-      id: group.id, label: group.label,
-      score: Math.round(100 * group.factors.reduce((total, field) =>
-        total + habitsBreakdown.find(item => item.field === field).factor, 0) / group.factors.length),
-      factors: [...group.factors]
-    }));
-    const scenarioBreakdown = SCENARIO_IDS.map(id => ({
+    const household = householdScores(user, candidate);
+    const full = user.scenarioAnswers !== null;
+    const scenarioBreakdown = full ? SCENARIO_IDS.map(id => ({
       id, userChoice: user.scenarioAnswers[id], candidateChoice: candidate.scenarioAnswers[id],
       ...scenarioScore(id, user.scenarioAnswers[id], candidate.scenarioAnswers[id])
-    }));
-    const scenarioIndex = Math.round(scenarioBreakdown.reduce((total, item) => total + item.score, 0) / 7);
+    })) : [];
+    const conflictScore = full ? scenarioBreakdown.reduce((total, item) =>
+      total + item.score, 0) / SCENARIO_IDS.length : null;
+    const finalScore = full ? Math.round(0.8 * household.preliminaryScore +
+      0.2 * conflictScore) : null;
     const preferenceDifferences = ["smokingTolerance", "petTolerance"]
       .filter(field => user[field] !== candidate[field]).map(field => ({
         field, userValue: user[field], candidateValue: candidate[field]
       }));
     return {
-      candidateId: candidate.id, eligible: true,
-      score: Math.round(0.7 * habitScore + 0.3 * scenarioIndex),
-      habitScore, scenarioScore: scenarioIndex, blockerCodes: [], blockers: [],
+      candidateId: candidate.id, eligible: true, stage: full ? "full" : "preliminary",
+      scoreKind: full ? "S" : "H", score: full ? finalScore : household.preliminaryScore,
+      preliminaryScore: household.preliminaryScore, conflictScore, finalScore,
+      individualWeightedScores: household.individualWeightedScores,
+      habitScore: household.preliminaryScore, scenarioScore: conflictScore,
+      blockerCodes: [], blockers: [],
       commonBudget: { min: Math.max(user.budgetMin, candidate.budgetMin),
         max: Math.min(user.budgetMax, candidate.budgetMax) },
       commonDistrictSelection: commonDistrict,
-      categoryScores, habitsBreakdown, scenarioBreakdown, preferenceDifferences,
-      priorityWarnings: priorityWarnings(user, candidate)
+      housingMatch: { userFormat: user.housingFormat, candidateFormat: candidate.housingFormat,
+        relation: user.housingFormat === "joint_rent" ? "joint_rent" : "room_pair" },
+      moveInMatch: { userTiming: user.moveInTiming, candidateTiming: candidate.moveInTiming,
+        relation: user.moveInTiming === candidate.moveInTiming ? "same" :
+          user.moveInTiming === "flexible" || candidate.moveInTiming === "flexible" ?
+            "flexible" : "near_term" },
+      categoryScores: household.categoryScores, habitsBreakdown: household.habitsBreakdown,
+      scenarioBreakdown, preferenceDifferences,
+      priorityWarnings: priorityWarnings(user, candidate), missingData: []
     };
   }
 

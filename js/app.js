@@ -1,7 +1,7 @@
 /* Навигация и состояние единого сценария RoomMatch. Расчёты — только API Ани. */
 (() => {
   'use strict';
-  const state={selection:null,selectionSignature:null,selectionError:'',validationErrors:{},user:null,favorites:[],favoritesError:'',accepted:new Set(),showMore:false,returnTo:null,savedSignature:null,storageWarning:false};
+  const state={selection:null,selectionSignature:null,selectionError:'',validationErrors:{},user:null,favorites:[],favoritesError:'',accepted:new Set(),visibleCount:5,excludedCount:20,favoriteCount:20,query:'',compareIds:[],agreements:new Map(),returnTo:null,savedSignature:null,storageWarning:false};
   let started=false;
   const form=()=>window.RoomMatchPages.questionnaire;
   function el(tag,className='',text){const node=document.createElement(tag);node.className=className;if(text!==undefined)node.textContent=String(text);return node;}
@@ -13,8 +13,8 @@
   function storedSignature(profile){const copy={...profile};delete copy.aboutMe;return JSON.stringify(copy);}
   function validation(){try{return window.RoomMatchMatching.validateProfile(form().profile());}catch{return {valid:false,errors:{$:'Не удалось проверить анкету. Обнови страницу и повтори попытку.'}};}}
   function invalidate(){
-    state.selection=null;state.selectionSignature=null;state.selectionError='';state.validationErrors={};state.user=null;state.accepted.clear();state.showMore=false;state.returnTo=null;
-    if(state.savedSignature && !state.storageWarning){notice(storedSignature(form().profile())===state.savedSignature?'Анкета соответствует сохранённой версии. Описание и контакты остаются только в этой вкладке.':'Изменения пока в памяти вкладки. Заверши семь дней для сохранения обновлённой анкеты.');}
+    state.selection=null;state.selectionSignature=null;state.selectionError='';state.validationErrors={};state.user=null;state.accepted.clear();state.visibleCount=5;state.excludedCount=20;state.compareIds=[];for(const draft of state.agreements.values())draft.stale=true;state.returnTo=null;
+    if(state.savedSignature && !state.storageWarning){notice(storedSignature(form().profile())===state.savedSignature?'Анкета соответствует сохранённой версии. Описание и контакты остаются только в этой вкладке.':'Изменения пока в памяти вкладки. Сохрани обновлённую анкету в разделе «Мой профиль».');}
   }
   function ensureSelection(){
     const check=validation();state.validationErrors=check.errors;
@@ -25,13 +25,11 @@
         const selected=window.RoomMatchMatching.evaluateCandidates(profile,window.RoomMatchData);
         if(!selected || !Array.isArray(selected.eligible) || !Array.isArray(selected.excluded))throw new Error('Invalid result');
         state.selection=selected;state.user=profile;state.selectionSignature=snapshot;state.selectionError='';
-        const saved=storage('saveProfile',profile);
-        if(saved.ok){state.savedSignature=storedSignature(profile);notice('Анкета сохранена на этом устройстве. Описание, контакты, результаты и демо-заявки не сохраняются.');}
-        else notice('Анкета проверена, подбор доступен, но сохранить данные не удалось. '+saved.message,true);
       }
       return true;
     }catch{state.selection=null;state.selectionError='Не удалось выполнить подбор. Это ошибка обработки данных, а не отсутствие подходящих кандидатов. Повтори попытку или вернись к анкете.';return false;}
   }
+  function saveProfile(){const check=validation();if(!check.valid){form().showErrors(check.errors);navigate(form().errorRoute(check.errors));return false;}const profile=form().profile(),saved=storage('saveProfile',profile);if(!saved.ok){notice('Сохранить данные не удалось. '+saved.message,true);return false;}state.savedSignature=storedSignature(profile);notice('Анкета сохранена на этом устройстве. Описание, контакты, результаты и демо-заявки не сохраняются.');return true;}
   function navigate(route){if(window.location.hash==='#/'+route)render();else window.location.hash='#/'+route;}
   function completeQuestionnaire(){
     const result=validation();
@@ -42,7 +40,7 @@
     const wrap=el('div','container info-wrap');const panel=el('section','panel info-card');
     if(state.selectionError){panel.append(el('h1','','Подбор временно недоступен'),el('p','',state.selectionError),button('Повторить подбор',()=>{state.selection=null;render();}),link('Изменить анкету','#/form/about','btn ghost'));}
     else {
-      panel.append(el('h1','','Сначала заверши анкету и семь дней'),el('p','','Результаты доступны только после полной проверки ответов. Введённые значения остаются в этой вкладке.'));
+      panel.append(el('h1','','Сначала заверши анкету'),el('p','','Результаты доступны только после полной проверки ответов. Введённые значения остаются в этой вкладке.'));
       const entries=Object.entries(state.validationErrors);if(entries.length)panel.append(list(entries.map(([,text])=>text)));
       panel.append(button('Вернуться к нужному вопросу',()=>{form().showErrors(state.validationErrors);navigate(form().errorRoute(state.validationErrors));}));
     }
@@ -64,13 +62,13 @@
     controller=pages[route.split('/')[0]]||pages.upcoming;
     const publicScreen=document.getElementById('public-screen');publicScreen.hidden=false;publicScreen.replaceChildren();
     const active=el('section','public-page');active.setAttribute('data-page',route);publicScreen.append(active);
-    const protectedRoute=['matches','candidate','request'].includes(route.split('/')[0]);
+    const protectedRoute=['matches','candidate','request','compare','agreements'].includes(route.split('/')[0]);
     try{
       if(protectedRoute && !ensureSelection())guard(active);
       else if(controller && typeof controller.render==='function')controller.render(active,{el,link,button,list},route);
       else active.append(el('h1','','Раздел не найден'),link('На главную','#/home'));
     }catch{active.replaceChildren(el('div','container', 'Не удалось открыть раздел. Ответы остаются в памяти вкладки.'),link('Вернуться к анкете','#/form/about'));notice('Не удалось отобразить данные. Обнови страницу или сообщи команде проекта.',true);}
-    const navRoute=route.startsWith('form/')||route.startsWith('week/')?'questionnaire':route.split('/')[0]==='candidate'||route.split('/')[0]==='request'?'matches':route.split('/')[0];
+    const navRoute=route.startsWith('form/')||route.startsWith('week/')?'questionnaire':['candidate','request','compare','agreements'].includes(route.split('/')[0])?'matches':route.split('/')[0];
     document.querySelectorAll('[data-shell-route]').forEach(node=>{if(node.getAttribute('data-shell-route')===navRoute)node.setAttribute('aria-current','page');else node.removeAttribute('aria-current');});
     const heading=active.querySelector('h1');document.title=(heading?heading.textContent:'RoomMatch')+' — RoomMatch';
     if(moveFocus){if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}window.scrollTo({top:0,behavior:'instant'});}
@@ -87,7 +85,7 @@
   function removeData(all){
     const result=storage(all?'clearAll':'deleteProfile');
     if(!result.ok){notice((all?'Не удалось полностью очистить данные; часть ключей могла быть удалена. ':'Не удалось удалить сохранённую анкету. ')+result.message,true);return false;}
-    form().reset();invalidate();state.savedSignature=null;if(all){state.favorites=[];state.favoritesError='';}
+    form().reset();invalidate();state.agreements.clear();state.query='';state.favoriteCount=20;state.savedSignature=null;if(all){state.favorites=[];state.favoritesError='';}
     notice(all?'Анкета и избранное очищены. Контактный черновик, результаты и демо-заявки сброшены.':'Анкета удалена. Ответы, контактный черновик, результаты и демо-заявки сброшены; избранное сохранено.');navigate('profile');return true;
   }
   function start(){
@@ -101,6 +99,6 @@
     document.querySelector('.skip-link')?.addEventListener('click',event=>{event.preventDefault();document.getElementById('main-content').focus();});
     window.addEventListener('hashchange',()=>render());render(false);
   }
-  window.RoomMatchApp={start,navigate,render,notice,invalidate,completeQuestionnaire,validation,ensureSelection,guard,state,toggleFavorite,openCandidate,removeData,profile:()=>form().profile(),storage};
+  window.RoomMatchApp={start,navigate,render,notice,invalidate,completeQuestionnaire,validation,ensureSelection,guard,state,toggleFavorite,openCandidate,removeData,saveProfile,profile:()=>form().profile(),storage};
   start();
 })();
