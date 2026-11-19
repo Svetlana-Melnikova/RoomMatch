@@ -1,0 +1,241 @@
+{
+  "note": "Вымышленные входные данные схемы 5. Ожидаемые H/K/S и причины исключения рассчитаны независимо и записаны в тестах, а не получены из реализации.",
+  "user": {
+    "schemaVersion": 5,
+    "id": "user-local",
+    "displayName": "Саша",
+    "age": 25,
+    "sex": "female",
+    "preferredAgeMin": 18,
+    "preferredAgeMax": 100,
+    "preferredSex": "any",
+    "cityId": "moscow",
+    "districtSelection": {
+      "mode": "all",
+      "districtIds": []
+    },
+    "budgetMin": 5000,
+    "budgetMax": 700000,
+    "bedtime": 2,
+    "wakeTime": 4,
+    "quietAfter": 6,
+    "bedtimeExact": null,
+    "cleaning": 4,
+    "dishes": 2,
+    "guests": 4,
+    "overnightGuests": 4,
+    "homeWorkDays": 4,
+    "smokingTolerance": 2,
+    "petTolerance": 3,
+    "foodModel": 4,
+    "personalItemsRule": 3,
+    "priorities": [
+      "district"
+    ],
+    "housingFormat": "offering_room",
+    "moveInTiming": "asap",
+    "scenarioAnswers": {
+      "mondayMissedCleaning": 1,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 3,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 2
+    }
+  },
+  "eligibleCandidate": {
+    "schemaVersion": 5,
+    "id": "candidate-01",
+    "displayName": "Анна Соколова",
+    "age": 25,
+    "sex": "female",
+    "preferredAgeMin": 19,
+    "preferredAgeMax": 53,
+    "preferredSex": "any",
+    "cityId": "moscow",
+    "districtSelection": {
+      "mode": "selected",
+      "districtIds": [
+        "moscow-008"
+      ]
+    },
+    "budgetMin": 25000,
+    "budgetMax": 43000,
+    "bedtime": 2,
+    "wakeTime": 4,
+    "quietAfter": 6,
+    "bedtimeExact": null,
+    "cleaning": 3,
+    "dishes": 2,
+    "guests": 4,
+    "overnightGuests": 4,
+    "homeWorkDays": 4,
+    "smokingTolerance": 2,
+    "petTolerance": 3,
+    "foodModel": 4,
+    "personalItemsRule": 3,
+    "priorities": [
+      "district"
+    ],
+    "housingFormat": "seeking_room",
+    "moveInTiming": "asap",
+    "scenarioAnswers": {
+      "mondayMissedCleaning": 2,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 3,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 2
+    }
+  },
+  "excludedCandidate": {
+    "schemaVersion": 5,
+    "id": "candidate-02",
+    "displayName": "Анна Соколова",
+    "age": 25,
+    "sex": "female",
+    "preferredAgeMin": 19,
+    "preferredAgeMax": 53,
+    "preferredSex": "any",
+    "cityId": "moscow",
+    "districtSelection": {
+      "mode": "selected",
+      "districtIds": [
+        "moscow-008"
+      ]
+    },
+    "budgetMin": 25000,
+    "budgetMax": 43000,
+    "bedtime": 2,
+    "wakeTime": 4,
+    "quietAfter": 6,
+    "bedtimeExact": null,
+    "cleaning": 4,
+    "dishes": 2,
+    "guests": 4,
+    "overnightGuests": 4,
+    "homeWorkDays": 4,
+    "smokingTolerance": 2,
+    "petTolerance": 3,
+    "foodModel": 4,
+    "personalItemsRule": 3,
+    "priorities": [
+      "district"
+    ],
+    "housingFormat": "seeking_room",
+    "moveInTiming": "later",
+    "scenarioAnswers": {
+      "mondayMissedCleaning": 1,
+      "tuesdayPersonalItems": 1,
+      "wednesdayUnapprovedExpense": 3,
+      "thursdaySharedRoom": 1,
+      "fridayRepeatQuiet": 3,
+      "saturdayIllness": 2,
+      "sundayFutureRules": 2
+    }
+  },
+  "storageExamples": {
+    "loadMissing": {
+      "ok": true,
+      "status": "missing",
+      "profile": null
+    },
+    "saveSuccess": {
+      "ok": true
+    },
+    "loadSuccess": {
+      "ok": true,
+      "status": "loaded",
+      "profile": {
+        "schemaVersion": 5,
+        "id": "user-local",
+        "displayName": "Саша",
+        "age": 25,
+        "sex": "female",
+        "preferredAgeMin": 18,
+        "preferredAgeMax": 100,
+        "preferredSex": "any",
+        "cityId": "moscow",
+        "districtSelection": {
+          "mode": "all",
+          "districtIds": []
+        },
+        "budgetMin": 5000,
+        "budgetMax": 700000,
+        "bedtime": 2,
+        "wakeTime": 4,
+        "quietAfter": 6,
+        "bedtimeExact": null,
+        "cleaning": 4,
+        "dishes": 2,
+        "guests": 4,
+        "overnightGuests": 4,
+        "homeWorkDays": 4,
+        "smokingTolerance": 2,
+        "petTolerance": 3,
+        "foodModel": 4,
+        "personalItemsRule": 3,
+        "priorities": [
+          "district"
+        ],
+        "housingFormat": "offering_room",
+        "moveInTiming": "asap",
+        "scenarioAnswers": {
+          "mondayMissedCleaning": 1,
+          "tuesdayPersonalItems": 1,
+          "wednesdayUnapprovedExpense": 3,
+          "thursdaySharedRoom": 1,
+          "fridayRepeatQuiet": 3,
+          "saturdayIllness": 2,
+          "sundayFutureRules": 2
+        }
+      }
+    },
+    "loadCorrupted": {
+      "ok": false,
+      "code": "CORRUPTED",
+      "message": "Не удалось прочитать сохранённую анкету."
+    },
+    "loadLegacy": {
+      "ok": false,
+      "code": "OLD_SCHEMA",
+      "message": "Сохранена анкета старого формата. Заполните новую."
+    },
+    "loadInvalidProfile": {
+      "ok": false,
+      "code": "INVALID_PROFILE",
+      "message": "Сохранённая анкета не прошла проверку."
+    },
+    "saveWithExtraContacts": {
+      "ok": false,
+      "code": "INVALID",
+      "message": "Анкета содержит недопустимые поля."
+    },
+    "loadFavoritesWithStaleId": {
+      "ok": true,
+      "ids": [
+        "candidate-01"
+      ],
+      "removedIds": [
+        "candidate-99"
+      ]
+    },
+    "loadFavoritesWhenMissing": {
+      "ok": true,
+      "ids": [],
+      "removedIds": []
+    },
+    "loadFavoritesWithoutCatalog": {
+      "ok": false,
+      "code": "CATALOG_UNAVAILABLE",
+      "message": "Каталог кандидатов ещё не загружен."
+    },
+    "setFavoriteUnknownId": {
+      "ok": false,
+      "code": "INVALID",
+      "message": "Кандидат отсутствует в каталоге."
+    }
+  }
+}

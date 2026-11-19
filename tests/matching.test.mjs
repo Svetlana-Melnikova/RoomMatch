@@ -1,494 +1,381 @@
 "use strict";
 
-const { test: nodeTest } = await import("node:test");
-const { default: assert } = await import("node:assert/strict");
+import assert from "node:assert/strict";
+import test from "node:test";
 
-// The browser scripts publish their APIs on window and do not use modules.
 globalThis.window = {};
 await import("../js/data.js");
 await import("../js/matching.js");
-
-const checks = [];
-const summary = { passed: 0, failed: 0, skipped: 0, failures: [] };
-function test(name, check) {
-  checks.push(nodeTest(name, async () => {
-    try {
-      await check();
-      summary.passed += 1;
-    } catch (error) {
-      summary.failed += 1;
-      summary.failures.push({ name, message: error.message });
-      throw error;
-    }
-  }));
-}
-
-const { RoomMatchData: candidates, RoomMatchScenarios: scenarios,
+const { RoomMatchGeo: geo, RoomMatchScenarios: scenarios,
   RoomMatchMatching: matching } = globalThis.window;
-const scenarioIds = ["nightNoise", "dishes", "unexpectedGuests", "sharedFood"];
-const habitFields = ["sleepSchedule", "cleanliness", "noise", "guests"];
-const resultKeys = [
-  "candidateId", "eligible", "score", "habitScore", "scenarioScore",
-  "habitsBreakdown", "scenarioBreakdown", "matches", "conflicts",
-  "priorityWarnings", "discussionPoints", "agreementsDraft", "blockers"
-];
 
-function userProfile() {
+const scenarioIds = [
+  "mondayMissedCleaning", "tuesdayPersonalItems", "wednesdayUnapprovedExpense",
+  "thursdaySharedRoom", "fridayRepeatQuiet", "saturdayIllness", "sundayFutureRules"
+];
+const closePairs = {
+  mondayMissedCleaning: ["1-2", "2-3", "2-4", "3-4"],
+  tuesdayPersonalItems: ["1-2", "2-3", "3-4"],
+  wednesdayUnapprovedExpense: ["1-2", "1-3", "2-4", "3-4"],
+  thursdaySharedRoom: ["1-2", "1-4", "2-3"],
+  fridayRepeatQuiet: ["1-2", "1-3", "2-4"],
+  saturdayIllness: ["1-2", "1-3", "2-3"],
+  sundayFutureRules: ["1-2", "1-4", "2-4"]
+};
+const city = geo.find(item => item.id === "moscow");
+const district = city.divisions.find(item => item.status === "active").id;
+
+function answers(value = 1) {
+  return Object.fromEntries(scenarioIds.map(id => [id, value]));
+}
+function user(overrides = {}) {
   return {
-    id: "user-local",
-    displayName: "Аня",
-    district: "north",
-    budgetMin: 20000,
-    budgetMax: 30000,
-    sleepSchedule: "early",
-    cleanliness: "strict",
-    noise: "quiet",
-    guests: "rare",
-    priorities: ["noise", "cleanliness"],
-    scenarioAnswers: {
-      nightNoise: { boundary: 0, resolution: "rule" },
-      dishes: { boundary: 0, resolution: "rule" },
-      unexpectedGuests: { boundary: 0, resolution: "rule" },
-      sharedFood: { boundary: 0, resolution: "rule" }
-    }
+    schemaVersion: 5, id: "user-local", displayName: "Пользователь", age: 27,
+    sex: "female", preferredAgeMin: 18, preferredAgeMax: 100, preferredSex: "any",
+    cityId: "moscow", districtSelection: { mode: "selected", districtIds: [district] },
+    budgetMin: 30000, budgetMax: 50000,
+    housingFormat: "seeking_room", moveInTiming: "within_month",
+    bedtime: 2, bedtimeExact: null, wakeTime: 2, quietAfter: 3,
+    cleaning: 1, dishes: 1, guests: 2, overnightGuests: 2, homeWorkDays: 2,
+    smokingTolerance: 1, petTolerance: 4, foodModel: 2, personalItemsRule: 2,
+    priorities: [], scenarioAnswers: answers(), ...overrides
   };
 }
-
-function copy(value) {
-  return JSON.parse(JSON.stringify(value));
+function candidate(overrides = {}) {
+  return { ...user(), id: "candidate-01", displayName: "Кандидат",
+    housingFormat: "offering_room", ...overrides };
 }
-
-function candidate(number) {
-  const id = `candidate-${String(number).padStart(2, "0")}`;
-  const profile = candidates.find(item => item.id === id);
-  assert.ok(profile, `Нет контрольного кандидата ${id}`);
-  return profile;
-}
-
-function assertInvalid(profile, ...keys) {
-  const result = matching.validateProfile(profile);
-  assert.equal(result.valid, false);
-  for (const key of keys) {
-    assert.equal(typeof result.errors[key], "string", `Нет ошибки ${key}`);
-  }
-  return result;
-}
-
-function assertExcluded(result, blockers) {
-  assert.equal(result.eligible, false);
-  assert.equal(result.score, null);
-  assert.equal(result.habitScore, null);
-  assert.equal(result.scenarioScore, null);
-  assert.deepEqual(result.blockers, blockers);
-  for (const key of ["habitsBreakdown", "scenarioBreakdown", "matches", "conflicts",
-    "priorityWarnings", "discussionPoints", "agreementsDraft"]) {
-    assert.deepEqual(result[key], [], `${key} должен быть пустым`);
-  }
-}
-
+function copy(value) { return structuredClone(value); }
 function deepFreeze(value) {
-  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
-    for (const child of Object.values(value)) deepFreeze(child);
+  if (value && typeof value === "object") {
+    Object.values(value).forEach(deepFreeze);
     Object.freeze(value);
   }
   return value;
 }
+function errorAt(profile, path) {
+  const result = matching.validateProfile(profile);
+  assert.equal(result.valid, false);
+  assert.equal(typeof result.errors[path], "string", path);
+}
+function thrown(fn, code) {
+  assert.throws(fn, error => error instanceof TypeError && error.code === code);
+}
 
-test("F0: загрузка browser-скриптов в Node и набор данных", () => {
+test("M1: public API and schema 5 core and complete profiles", () => {
   assert.deepEqual(Object.keys(matching).sort(),
     ["validateProfile", "calculateCompatibility", "evaluateCandidates"].sort());
-  assert.equal(candidates.length, 12);
-  assert.equal(new Set(candidates.map(item => item.id)).size, 12);
   assert.deepEqual(scenarios.map(item => item.id), scenarioIds);
-});
-
-test("F1-00: полная анкета U и все 12 кандидатов валидны", () => {
-  for (const profile of [userProfile(), ...candidates]) {
-    assert.deepEqual(matching.validateProfile(profile), { valid: true, errors: {} }, profile.id);
+  assert.deepEqual(matching.validateProfile(user()), { valid: true, errors: {} });
+  assert.deepEqual(matching.validateProfile(user({ scenarioAnswers: null })),
+    { valid: true, errors: {} });
+  assert.deepEqual(matching.validateProfile(candidate()), { valid: true, errors: {} });
+  errorAt(candidate({ scenarioAnswers: null }), "scenarioAnswers");
+  errorAt(user({ schemaVersion: 4 }), "schemaVersion");
+  errorAt(user({ housingFormat: undefined }), "housingFormat");
+  errorAt(user({ moveInTiming: undefined }), "moveInTiming");
+  for (const displayName of ["a@b.ru", "https://example.org", "+7 999 123-45-67"]) {
+    errorAt(user({ displayName }), "displayName");
   }
 });
 
-test("F1-05: null, массив и прочие не-объекты отклоняются", () => {
-  for (const value of [null, [], "анкета", 12]) assertInvalid(value, "profile");
-});
-
-test("F1: каждое обязательное поле проверяется отдельно", () => {
-  for (const field of ["id", "displayName", "district", "budgetMin", "budgetMax",
-    ...habitFields, "priorities", "scenarioAnswers"]) {
-    const profile = userProfile();
+test("M2: strict values, unknown fields, dependent answers and role IDs", () => {
+  for (const value of [null, [], "x"]) {
+    assert.deepEqual(matching.validateProfile(value),
+      { valid: false, errors: { $: "Ожидается объект анкеты" } });
+  }
+  for (const field of ["sex", "preferredSex", "age", "preferredAgeMin",
+    "preferredAgeMax", "cityId", "districtSelection", "budgetMin", "budgetMax",
+    "housingFormat", "moveInTiming", "bedtime", "cleaning", "personalItemsRule",
+    "priorities", "scenarioAnswers"]) {
+    const profile = user();
     delete profile[field];
-    assertInvalid(profile, field);
+    errorAt(profile, field);
+  }
+  for (const sex of ["unspecified", "any", null]) errorAt(user({ sex }), "sex");
+  for (const preferredSex of ["unspecified", "", null]) {
+    errorAt(user({ preferredSex }), "preferredSex");
+  }
+  for (const age of [17, 101, 18.5, "18"]) errorAt(user({ age }), "age");
+  errorAt(user({ preferredAgeMin: 31, preferredAgeMax: 30 }), "preferredAgeMin");
+  errorAt(user({ budgetMin: 50001 }), "budgetMin");
+  errorAt(user({ guests: 1, overnightGuests: 2 }), "overnightGuests");
+  errorAt(user({ bedtime: 4, bedtimeExact: "23:00" }), "bedtimeExact");
+  errorAt(user({ scenarioAnswers: { ...answers(), mondayMissedCleaning: 0 } }),
+    "scenarioAnswers.mondayMissedCleaning");
+  errorAt(user({ scenarioAnswers: { ...answers(), obsolete: 1 } }),
+    "scenarioAnswers.obsolete");
+  errorAt(user({ contacts: "secret" }), "contacts");
+  for (const format of ["seeking_room", "offering_room", "joint_rent"]) {
+    assert.equal(matching.validateProfile(user({ housingFormat: format })).valid, true);
+  }
+  for (const timing of ["asap", "within_month", "within_three_months",
+    "later", "flexible"]) {
+    assert.equal(matching.validateProfile(user({ moveInTiming: timing })).valid, true);
+  }
+  for (const id of ["candidate-01", "candidate-50", "candidate-2050"]) {
+    assert.equal(matching.validateProfile(candidate({ id })).valid, true);
+  }
+  for (const id of ["candidate-00", "candidate-001", "candidate-2051"]) {
+    errorAt(candidate({ id }), "id");
   }
 });
 
-test("F1-01/02: длина имени после trim и неизменность исходной строки", () => {
-  for (const name of ["", "   ", "А", "А".repeat(31)]) {
-    assertInvalid({ ...userProfile(), displayName: name }, "displayName");
+test("M3: housing and timing hard matrices cover every pair", () => {
+  const formats = ["seeking_room", "offering_room", "joint_rent"];
+  for (const left of formats) for (const right of formats) {
+    const expected = left === "joint_rent" ? right === "joint_rent" :
+      (left === "seeking_room" && right === "offering_room") ||
+      (left === "offering_room" && right === "seeking_room");
+    const result = matching.calculateCompatibility(user({ housingFormat: left }),
+      candidate({ housingFormat: right }));
+    assert.equal(result.eligible, expected, `formats ${left}/${right}`);
+    assert.equal(result.blockerCodes.includes("HOUSING_FORMAT_MISMATCH"), !expected);
   }
-  for (const name of [" Ли ", "А".repeat(30)]) {
-    const profile = { ...userProfile(), displayName: name };
-    assert.equal(matching.validateProfile(profile).valid, true);
-    assert.equal(profile.displayName, name);
-  }
-});
-
-test("F1-05: неизвестный район и бытовые значения отклоняются", () => {
-  for (const field of ["district", ...habitFields]) {
-    assertInvalid({ ...userProfile(), [field]: "unknown" }, field);
-  }
-});
-
-test("F1-03: границы бюджета и равные min/max допустимы", () => {
-  for (const amount of [5000, 100000]) {
-    const profile = { ...userProfile(), budgetMin: amount, budgetMax: amount };
-    assert.equal(matching.validateProfile(profile).valid, true);
+  const timings = ["asap", "within_month", "within_three_months", "later", "flexible"];
+  const rows = ["11101", "11101", "11101", "00011", "11111"];
+  for (let i = 0; i < timings.length; i += 1) for (let j = 0; j < timings.length; j += 1) {
+    const result = matching.calculateCompatibility(user({ moveInTiming: timings[i] }),
+      candidate({ moveInTiming: timings[j] }));
+    const expected = rows[i][j] === "1";
+    assert.equal(result.eligible, expected, `timing ${timings[i]}/${timings[j]}`);
+    assert.equal(result.blockerCodes.includes("MOVE_IN_TIMING_MISMATCH"), !expected);
   }
 });
 
-test("F1-04: строки, дроби, шаг, пределы, NaN и Infinity запрещены", () => {
-  for (const value of ["20000", 20500, 20500.5, 4000, NaN, Infinity, null]) {
-    assertInvalid({ ...userProfile(), budgetMin: value }, "budgetMin");
+test("M4: all independent blockers accumulate and excluded score stays null", () => {
+  const otherCity = geo.find(item => item.id !== city.id);
+  const blocked = matching.calculateCompatibility(
+    user({ budgetMin: 30000, budgetMax: 40000, preferredAgeMin: 18,
+      preferredAgeMax: 22, preferredSex: "female", sex: "female",
+      housingFormat: "joint_rent", moveInTiming: "asap" }),
+    candidate({ cityId: otherCity.id, districtSelection: { mode: "all", districtIds: [] },
+      budgetMin: 50000, budgetMax: 60000, age: 35, preferredAgeMin: 18,
+      preferredAgeMax: 22, sex: "male", preferredSex: "male",
+      housingFormat: "offering_room", moveInTiming: "later" })
+  );
+  assert.deepEqual(blocked.blockerCodes, [
+    "CITY_MISMATCH", "BUDGET_DISJOINT", "AGE_USER_REJECTS_CANDIDATE",
+    "AGE_CANDIDATE_REJECTS_USER", "SEX_USER_REJECTS_CANDIDATE",
+    "SEX_CANDIDATE_REJECTS_USER", "HOUSING_FORMAT_MISMATCH", "MOVE_IN_TIMING_MISMATCH"
+  ]);
+  assert.equal(blocked.eligible, false);
+  for (const field of ["score", "preliminaryScore", "conflictScore", "finalScore",
+    "individualWeightedScores", "commonBudget", "commonDistrictSelection"]) {
+    assert.equal(blocked[field], null, field);
   }
-  assertInvalid({ ...userProfile(), budgetMax: 101000 }, "budgetMax");
-  assertInvalid({ ...userProfile(), budgetMin: 40000, budgetMax: 30000 },
-    "budgetMin", "budgetMax");
+  assert.deepEqual(blocked.missingData, []);
+  const disjointDistrict = matching.calculateCompatibility(user(),
+    candidate({ districtSelection: { mode: "selected",
+      districtIds: [city.divisions.find(item => item.status === "active" &&
+        item.id !== district).id] } }));
+  assert.deepEqual(disjointDistrict.blockerCodes, ["DISTRICTS_DISJOINT"]);
 });
 
-test("F1-06: ноль, один и два разных приоритета допустимы", () => {
-  for (const priorities of [[], ["noise"], ["noise", "cleanliness"]]) {
-    assert.equal(matching.validateProfile({ ...userProfile(), priorities }).valid, true);
-  }
+test("M5: closed budget intersection and reciprocal sex/age checks", () => {
+  const touching = matching.calculateCompatibility(user({ budgetMax: 40000 }),
+    candidate({ budgetMin: 40000 }));
+  assert.equal(touching.eligible, true);
+  assert.deepEqual(touching.commonBudget, { min: 40000, max: 40000 });
+  const sexOneWay = matching.calculateCompatibility(
+    user({ sex: "female", preferredSex: "any" }),
+    candidate({ sex: "male", preferredSex: "male" }));
+  assert.deepEqual(sexOneWay.blockerCodes, ["SEX_CANDIDATE_REJECTS_USER"]);
+  const ageOneWay = matching.calculateCompatibility(user({ age: 27 }),
+    candidate({ preferredAgeMin: 28 }));
+  assert.deepEqual(ageOneWay.blockerCodes, ["AGE_CANDIDATE_REJECTS_USER"]);
 });
 
-test("F1-06: повтор, третий, неизвестный и разреженный приоритеты отклоняются", () => {
-  for (const priorities of [["noise", "noise"], ["noise", "cleanliness", "guests"],
-    ["unknown"], new Array(1), [, "noise"]]) {
-    assertInvalid({ ...userProfile(), priorities }, "priorities");
-  }
+test("M6: H uses known answers, individual priority weights and harmonic mean", () => {
+  const exact = matching.calculateCompatibility(user(), candidate());
+  assert.deepEqual([exact.preliminaryScore, exact.conflictScore, exact.finalScore,
+    exact.score], [100, 100, 100, 100]);
+  assert.equal(exact.categoryScores.length, 5);
+  const different = matching.calculateCompatibility(user(),
+    candidate({ cleaning: 4 }));
+  assert.equal(different.categoryScores.find(item => item.id === "cleanliness").score, 50);
+  assert.equal(different.preliminaryScore, 90);
+  assert.equal(different.finalScore, 92);
+  const priority = matching.calculateCompatibility(user({ priorities: ["cleaning"] }),
+    candidate({ cleaning: 4 }));
+  const expectedUser = 100 * (1 - 0.5 * 24 / 104);
+  const expectedCandidate = 90;
+  const harmonic = 2 * expectedUser * expectedCandidate /
+    (expectedUser + expectedCandidate);
+  assert.ok(Math.abs(priority.individualWeightedScores.user - expectedUser) < 1e-9);
+  assert.ok(Math.abs(priority.individualWeightedScores.candidate - expectedCandidate) < 1e-9);
+  assert.equal(priority.preliminaryScore, Math.round(harmonic));
+  assert.equal(priority.preliminaryScore, 89);
+  assert.equal(priority.finalScore, 91);
+  const unchangedWeight = matching.calculateCompatibility(
+    user({ priorities: ["budget", "smoking", "pets"] }), candidate({ cleaning: 4 }));
+  assert.equal(unchangedWeight.preliminaryScore, 90);
+  assert.deepEqual(unchangedWeight.missingData, []);
+  const bothGuestPriorities = matching.calculateCompatibility(
+    user({ priorities: ["guests", "personalItems"] }),
+    candidate({ priorities: ["guests", "personalItems"] }));
+  assert.equal(bothGuestPriorities.categoryScores.find(item =>
+    item.id === "guestBoundaries").userWeight, 22.8 / 103.8);
 });
 
-test("F1-08: каждый сценарий принимает все boundary и resolution", () => {
+test("M7: derived overnight answer is not counted twice", () => {
+  const result = matching.calculateCompatibility(
+    user({ guests: 1, overnightGuests: 1 }),
+    candidate({ guests: 4, overnightGuests: 4 }));
+  const guestCategory = result.categoryScores.find(item => item.id === "guestBoundaries");
+  assert.deepEqual(guestCategory.factors, ["guests", "personalItemsRule"]);
+  assert.equal(result.habitsBreakdown.some(item => item.field === "overnightGuests"), false);
+  assert.equal(guestCategory.score, 50);
+});
+
+test("M8: preliminary H and full S are distinct; K stays raw until S", () => {
+  const preliminary = matching.calculateCompatibility(user({ scenarioAnswers: null }),
+    candidate());
+  assert.deepEqual([preliminary.stage, preliminary.scoreKind, preliminary.score,
+    preliminary.preliminaryScore, preliminary.conflictScore, preliminary.finalScore],
+  ["preliminary", "H", 100, 100, null, null]);
+  assert.deepEqual(preliminary.scenarioBreakdown, []);
+  assert.deepEqual(preliminary.missingData, []);
+  const oneClose = matching.calculateCompatibility(
+    user({ scenarioAnswers: { ...answers(), mondayMissedCleaning: 2 } }), candidate());
+  assert.equal(oneClose.conflictScore, 675 / 7);
+  assert.equal(oneClose.finalScore,
+    Math.round(0.8 * oneClose.preliminaryScore + 0.2 * (675 / 7)));
+  assert.deepEqual([oneClose.stage, oneClose.scoreKind, oneClose.score],
+    ["full", "S", oneClose.finalScore]);
+});
+
+test("M9: seven semantic 4×4 matrices cover every ordered pair", () => {
   for (const id of scenarioIds) {
-    for (const boundary of [0, 1, 2]) {
-      for (const resolution of ["direct", "rule", "later"]) {
-        const profile = userProfile();
-        profile.scenarioAnswers[id] = { boundary, resolution };
-        assert.equal(matching.validateProfile(profile).valid, true,
-          `${id}: ${boundary}/${resolution}`);
-      }
+    for (let left = 1; left <= 4; left += 1) for (let right = 1; right <= 4; right += 1) {
+      const result = matching.calculateCompatibility(
+        user({ scenarioAnswers: { ...answers(), [id]: left } }),
+        candidate({ scenarioAnswers: { ...answers(), [id]: right } }));
+      const pair = `${Math.min(left, right)}-${Math.max(left, right)}`;
+      const expected = left === right ? 100 : closePairs[id].includes(pair) ? 75 : 50;
+      const day = result.scenarioBreakdown.find(item => item.id === id);
+      assert.deepEqual([day.score, day.relation], [
+        expected, expected === 100 ? "same" : expected === 75 ? "close" : "different"
+      ], `${id} ${left}/${right}`);
+      assert.equal(result.conflictScore, (600 + expected) / 7);
     }
   }
 });
 
-test("F1-07: для каждой истории выявляются оба вида пропущенных ответов", () => {
-  for (const id of scenarioIds) {
-    const noScenario = userProfile();
-    delete noScenario.scenarioAnswers[id];
-    assertInvalid(noScenario, `scenarioAnswers.${id}.boundary`,
-      `scenarioAnswers.${id}.resolution`);
-
-    const noBoundary = userProfile();
-    delete noBoundary.scenarioAnswers[id].boundary;
-    assertInvalid(noBoundary, `scenarioAnswers.${id}.boundary`);
-
-    const noResolution = userProfile();
-    delete noResolution.scenarioAnswers[id].resolution;
-    assertInvalid(noResolution, `scenarioAnswers.${id}.resolution`);
-  }
-});
-
-test("F1-09: неверные ответы и лишние ключи сценариев отклоняются", () => {
-  for (const boundary of ["0", -1, 0.5, 3, NaN, null]) {
-    const profile = userProfile();
-    profile.scenarioAnswers.nightNoise.boundary = boundary;
-    assertInvalid(profile, "scenarioAnswers.nightNoise.boundary");
-  }
-  const wrongResolution = userProfile();
-  wrongResolution.scenarioAnswers.dishes.resolution = "unknown";
-  assertInvalid(wrongResolution, "scenarioAnswers.dishes.resolution");
-
-  const extraScenario = userProfile();
-  extraScenario.scenarioAnswers.other = { boundary: 0, resolution: "rule" };
-  assertInvalid(extraScenario, "scenarioAnswers");
-
-  const extraAnswerKey = userProfile();
-  extraAnswerKey.scenarioAnswers.sharedFood.extra = true;
-  assertInvalid(extraAnswerKey, "scenarioAnswers");
-
-  const noAnswers = { ...userProfile(), scenarioAnswers: null };
-  assertInvalid(noAnswers, "scenarioAnswers", "scenarioAnswers.nightNoise.boundary");
-});
-
-test("F1-10: валидатор возвращает все обнаруженные ошибки за один проход", () => {
-  const profile = userProfile();
-  profile.displayName = " ";
-  profile.budgetMin = "20000";
-  profile.priorities = ["noise", "noise"];
-  delete profile.scenarioAnswers.dishes.resolution;
-  const result = assertInvalid(profile, "displayName", "budgetMin", "priorities",
-    "scenarioAnswers.dishes.resolution");
-  assert.ok(Object.values(result.errors).every(message => typeof message === "string"));
-});
-
-test("F2-A: полное совпадение даёт B/Q/S = 100/100/100", () => {
-  const result = matching.calculateCompatibility(userProfile(), candidate(1));
+test("M10: priorities report both owners but never become hard filters", () => {
+  const result = matching.calculateCompatibility(
+    user({ priorities: ["smoking", "quiet"], smokingTolerance: 1 }),
+    candidate({ priorities: ["smoking", "pets"], smokingTolerance: 4,
+      petTolerance: 1, quietAfter: 5 }));
   assert.equal(result.eligible, true);
-  assert.deepEqual([result.habitScore, result.scenarioScore, result.score], [100, 100, 100]);
-  assert.deepEqual(result.conflicts, []);
-  assert.deepEqual(result.priorityWarnings, []);
-  assert.equal(result.matches.length, 8);
-  assert.ok(result.discussionPoints.length >= 1);
+  assert.deepEqual(result.priorityWarnings.map(item => [item.field, item.owner]),
+    [["smoking", "both"], ["quiet", "user"], ["pets", "candidate"]]);
+  assert.deepEqual(result.preferenceDifferences.map(item => item.field),
+    ["smokingTolerance", "petTolerance"]);
+  assert.deepEqual(result.missingData, []);
+  assert.deepEqual(result.blockerCodes, []);
 });
 
-test("F2-B: соседние привычки и ответы дают 50/50/50", () => {
-  const result = matching.calculateCompatibility(userProfile(), candidate(2));
-  assert.deepEqual([result.habitScore, result.scenarioScore, result.score], [50, 50, 50]);
-  assert.deepEqual(result.habitsBreakdown.map(row => row.factor), [0.5, 0.5, 0.5, 0.5]);
-  assert.deepEqual(result.habitsBreakdown.map(row => row.earned), [15, 12.5, 12.5, 10]);
-  assert.ok(result.scenarioBreakdown.every(row => row.score === 50));
-  assert.equal(result.conflicts.length, 8);
-  assert.ok(result.priorityWarnings.some(message => message.includes("Чистота")));
-  assert.ok(result.priorityWarnings.some(message => message.includes("Шум")));
-});
-
-test("F2-C: противоположные ответы дают 0/15/5 без исключения", () => {
-  const result = matching.calculateCompatibility(userProfile(), candidate(3));
-  assert.equal(result.eligible, true);
-  assert.deepEqual([result.habitScore, result.scenarioScore, result.score], [0, 15, 5]);
-  assert.ok(result.scenarioBreakdown.every(row => row.boundaryFactor === 0 &&
-    row.resolutionFactor === 0.5 && row.score === 15));
-  assert.equal(result.conflicts.length, 8);
-});
-
-test("F2-D/E: район и бюджет исключают без баллов и пояснений", () => {
-  assertExcluded(matching.calculateCompatibility(userProfile(), candidate(4)),
-    ["Не совпадает район"]);
-  assertExcluded(matching.calculateCompatibility(userProfile(), candidate(5)),
-    ["Нет общего диапазона бюджета"]);
-});
-
-test("F2-07: общая граница бюджетов включается в пересечение", () => {
-  const user = { ...userProfile(), budgetMax: 25000 };
-  const other = { ...candidate(1), budgetMin: 25000, budgetMax: 30000 };
-  assert.equal(matching.calculateCompatibility(user, other).eligible, true);
-  assert.equal(matching.calculateCompatibility(userProfile(), candidate(7)).eligible, true);
-});
-
-test("F2-08: два нарушенных фильтра дают две причины и пустой результат", () => {
-  assertExcluded(matching.calculateCompatibility(userProfile(), candidate(8)),
-    ["Не совпадает район", "Нет общего диапазона бюджета"]);
-});
-
-test("F2-15: B округляется до вычисления S, earned остаётся дробным", () => {
-  const other = copy(candidate(3));
-  other.noise = "moderate";
-  const result = matching.calculateCompatibility(userProfile(), other);
-  assert.equal(result.habitsBreakdown.find(row => row.field === "noise").earned, 12.5);
-  assert.deepEqual([result.habitScore, result.scenarioScore, result.score], [13, 15, 14]);
-});
-
-test("F2-15: Q округляется после среднего четырёх ситуаций", () => {
-  const other = copy(candidate(1));
-  other.scenarioAnswers.dishes.resolution = "direct";
-  other.scenarioAnswers.unexpectedGuests.resolution = "direct";
-  const result = matching.calculateCompatibility(userProfile(), other);
-  assert.deepEqual(result.scenarioBreakdown.map(row => row.score), [100, 85, 85, 100]);
-  assert.deepEqual([result.habitScore, result.scenarioScore, result.score], [100, 93, 98]);
-  assert.equal(result.conflicts.length, 2);
-});
-
-test("F2: структура подходящего и исключённого результата точна", () => {
-  for (const result of [matching.calculateCompatibility(userProfile(), candidate(1)),
-    matching.calculateCompatibility(userProfile(), candidate(4))]) {
-    assert.deepEqual(Object.keys(result).sort(), [...resultKeys].sort());
+test("M11: stable ranking, no mutation and public errors", () => {
+  const frozenUser = deepFreeze(user());
+  const low = deepFreeze(candidate({ id: "candidate-03", cleaning: 4 }));
+  const highB = deepFreeze(candidate({ id: "candidate-02" }));
+  const highA = deepFreeze(candidate({ id: "candidate-01" }));
+  const excluded = deepFreeze(candidate({ id: "candidate-04", moveInTiming: "later" }));
+  const inputs = Object.freeze([low, highB, excluded, highA]);
+  const first = matching.evaluateCandidates(frozenUser, inputs);
+  const second = matching.evaluateCandidates(frozenUser, inputs);
+  assert.deepEqual(first, second);
+  assert.deepEqual(first.eligible.map(item => item.profile.id),
+    ["candidate-01", "candidate-02", "candidate-03"]);
+  assert.deepEqual(first.excluded.map(item => item.profile.id), ["candidate-04"]);
+  assert.deepEqual(frozenUser, user());
+  assert.deepEqual(low, candidate({ id: "candidate-03", cleaning: 4 }));
+  assert.deepEqual(copy(inputs), [low, highB, excluded, highA]);
+  thrown(() => matching.calculateCompatibility(user({ sex: undefined }), candidate()),
+    "INVALID_USER_PROFILE");
+  thrown(() => matching.calculateCompatibility(user(), candidate({ age: 17 })),
+    "INVALID_CANDIDATE_PROFILE");
+  thrown(() => matching.evaluateCandidates(user(), null), "INVALID_CANDIDATES");
+  thrown(() => matching.evaluateCandidates(user(), [candidate(), candidate()]),
+    "DUPLICATE_CANDIDATE_ID");
+  let error;
+  try {
+    matching.evaluateCandidates(user(), [candidate(), candidate({ sex: "unspecified" })]);
+    assert.fail("Expected INVALID_CANDIDATE_PROFILE");
+  } catch (caught) {
+    error = caught;
   }
-  const result = matching.calculateCompatibility(userProfile(), candidate(1));
-  assert.deepEqual(result.habitsBreakdown.map(row => row.field), habitFields);
-  assert.deepEqual(result.scenarioBreakdown.map(row => row.id), scenarioIds);
-  for (const row of result.habitsBreakdown) {
-    assert.deepEqual(Object.keys(row).sort(),
-      ["field", "weight", "factor", "earned", "userValue", "candidateValue"].sort());
-  }
-  for (const row of result.scenarioBreakdown) {
-    assert.deepEqual(Object.keys(row).sort(), ["id", "userBoundary", "candidateBoundary",
-      "userResolution", "candidateResolution", "boundaryFactor", "resolutionFactor", "score"].sort());
-  }
+  assert.equal(error.code, "INVALID_CANDIDATE_PROFILE");
+  assert.equal(error.candidateIndex, 1);
 });
 
-test("F3: вопросы и 2–4 предложения есть у каждого подходящего кандидата", () => {
-  const { eligible, excluded } = matching.evaluateCandidates(userProfile(), candidates);
-  for (const { result } of eligible) {
-    assert.ok(result.discussionPoints.length >= 1 && result.discussionPoints.length <= 6);
-    assert.equal(new Set(result.discussionPoints).size, result.discussionPoints.length);
-    assert.ok(result.discussionPoints.every(item => typeof item === "string" && item.length > 0));
-    assert.ok(result.agreementsDraft.length >= 2 && result.agreementsDraft.length <= 4);
-    assert.equal(new Set(result.agreementsDraft).size, result.agreementsDraft.length);
-    assert.ok(result.agreementsDraft.every(item => typeof item === "string" && item.length > 0));
-  }
-  for (const { result } of excluded) assertExcluded(result, result.blockers);
+test("M12: independent hand-calculated H, K, S and exact fixed ranking", () => {
+  // Base: five equal spheres = H 100. Changing only cleaning 1→4 makes its
+  // factor 0, dishes stays 1, cleanliness = 50; H = 80 + .20×50 = 90.
+  // Six equal stories plus Monday 1→2 (approved close pair):
+  // K = (6×100+75)/7 = 675/7, never rounded before S.
+  const baseline = user();
+  const exact = candidate({ id: "candidate-01" });
+  const quest = candidate({ id: "candidate-02",
+    scenarioAnswers: { ...answers(), mondayMissedCleaning: 2 } });
+  const habits = candidate({ id: "candidate-03", cleaning: 4 });
+  const both = candidate({ id: "candidate-04", cleaning: 4,
+    scenarioAnswers: { ...answers(), mondayMissedCleaning: 2 } });
+  const blocked = candidate({ id: "candidate-05", moveInTiming: "later" });
+  const expected = [
+    ["candidate-01", 100, 100, 100],
+    ["candidate-02", 100, 675 / 7, 99],
+    ["candidate-03", 90, 100, 92],
+    ["candidate-04", 90, 675 / 7, 91]
+  ];
+  const ranked = matching.evaluateCandidates(baseline, [both, blocked, habits, quest, exact]);
+  assert.deepEqual(ranked.eligible.map(({ profile, result }) =>
+    [profile.id, result.preliminaryScore, result.conflictScore, result.score]), expected);
+  assert.deepEqual(ranked.excluded.map(({ profile, result }) =>
+    [profile.id, result.score, result.blockerCodes]),
+  [["candidate-05", null, ["MOVE_IN_TIMING_MISMATCH"]]]);
+  assert.equal(matching.calculateCompatibility(baseline, both).finalScore,
+    Math.round(.8 * 90 + .2 * (675 / 7)));
 });
 
-test("F3: вопрос при разнице границ сохраняет оба ответа без старой конструкции", () => {
-  const other = copy(candidate(1));
-  other.scenarioAnswers.dishes.boundary = 1;
-  const result = matching.calculateCompatibility(userProfile(), other);
-  const question = result.discussionPoints[0];
-  assert.equal(result.discussionPoints.length, 1);
-  assert.ok(question.startsWith("В ситуации «Посуда до утра» твоя граница"));
-  assert.ok(question.includes("Посуда до утра"));
-  assert.ok(question.includes("Посуду нужно убрать в тот же вечер"));
-  assert.ok(question.includes("Можно оставить до следующего утра"));
-  assert.ok(!question.includes("учитывая ваши ответы: границы:"));
-  assert.equal(result.conflicts[0], "В ситуации «Посуда до утра» различаются границы: " +
-    "у тебя «Посуду нужно убрать в тот же вечер», у кандидата «Можно оставить до следующего утра».");
+test("M13: empty candidates and all-excluded results keep distinct shapes", () => {
+  assert.deepEqual(matching.evaluateCandidates(user(), []), { eligible: [], excluded: [] });
+  const result = matching.evaluateCandidates(user(), [
+    candidate({ id: "candidate-01", moveInTiming: "later" }),
+    candidate({ id: "candidate-02", housingFormat: "joint_rent" })
+  ]);
+  assert.deepEqual(result.eligible, []);
+  assert.deepEqual(result.excluded.map(item =>
+    [item.profile.id, item.result.score, item.result.blockerCodes]), [
+    ["candidate-01", null, ["MOVE_IN_TIMING_MISMATCH"]],
+    ["candidate-02", null, ["HOUSING_FORMAT_MISMATCH"]]
+  ]);
 });
 
-test("F3: вопрос при разнице способа обсуждения сохраняет оба ответа", () => {
-  const other = copy(candidate(1));
-  other.scenarioAnswers.dishes.resolution = "direct";
-  const result = matching.calculateCompatibility(userProfile(), other);
-  const question = result.discussionPoints[0];
-  assert.equal(result.discussionPoints.length, 1);
-  assert.ok(question.startsWith("В ситуации «Посуда до утра» твой способ обсуждения"));
-  assert.ok(question.includes("Посуда до утра"));
-  assert.ok(question.includes("Предложить общее правило"));
-  assert.ok(question.includes("Спокойно поговорить сразу"));
-  assert.ok(!question.includes("учитывая ваши ответы: способы обсуждения:"));
+test("M14: compatible reasons and every excluded blocker remain explicit", () => {
+  const accepted = matching.calculateCompatibility(user(), candidate());
+  assert.deepEqual(accepted.housingMatch, {
+    userFormat: "seeking_room", candidateFormat: "offering_room", relation: "room_pair"
+  });
+  assert.deepEqual(accepted.moveInMatch, {
+    userTiming: "within_month", candidateTiming: "within_month", relation: "same"
+  });
+  const rejected = matching.calculateCompatibility(user({
+    cityId: "moscow", budgetMin: 30000, budgetMax: 40000,
+    preferredAgeMin: 18, preferredAgeMax: 25, preferredSex: "female",
+    sex: "female"
+  }), candidate({ cityId: "kazan", districtSelection: { mode: "all", districtIds: [] },
+    budgetMin: 50000, budgetMax: 60000, age: 27, preferredAgeMin: 28,
+    preferredAgeMax: 100, sex: "male", preferredSex: "male",
+    housingFormat: "joint_rent", moveInTiming: "later" }));
+  assert.deepEqual(rejected.blockerCodes, [
+    "CITY_MISMATCH", "BUDGET_DISJOINT", "AGE_USER_REJECTS_CANDIDATE",
+    "AGE_CANDIDATE_REJECTS_USER", "SEX_USER_REJECTS_CANDIDATE",
+    "SEX_CANDIDATE_REJECTS_USER", "HOUSING_FORMAT_MISMATCH",
+    "MOVE_IN_TIMING_MISMATCH"
+  ]);
+  assert.equal(rejected.score, null);
+  assert.equal(rejected.blockers.length, 8);
+  assert.deepEqual([rejected.housingMatch, rejected.moveInMatch], [null, null]);
 });
-
-test("F3: вопрос при двух различиях сохраняет четыре конкретных ответа", () => {
-  const other = copy(candidate(1));
-  other.scenarioAnswers.dishes.boundary = 1;
-  other.scenarioAnswers.dishes.resolution = "direct";
-  const result = matching.calculateCompatibility(userProfile(), other);
-  const question = result.discussionPoints[0];
-  assert.ok(question.includes("»; твой способ обсуждения"));
-  for (const label of ["Посуду нужно убрать в тот же вечер", "Можно оставить до следующего утра",
-    "Предложить общее правило", "Спокойно поговорить сразу"]) {
-    assert.ok(question.includes(label), label);
-  }
-  assert.ok(!question.includes("учитывая ваши ответы: границы:"));
-});
-
-test("F3: универсальные предложения дополняют только до двух", () => {
-  const fallback = ["Договориться, как обсуждать возникающие бытовые разногласия",
-    "Обсудить, как сообщать друг другу об изменении совместных планов"];
-  const exact = matching.calculateCompatibility(userProfile(), candidate(1));
-  assert.deepEqual(exact.agreementsDraft, fallback);
-
-  const oneDifference = copy(candidate(1));
-  oneDifference.scenarioAnswers.dishes.boundary = 1;
-  assert.deepEqual(matching.calculateCompatibility(userProfile(), oneDifference).agreementsDraft,
-    ["Обсудить, когда убирать посуду после еды.", fallback[0]]);
-
-  const twoDifferences = copy(oneDifference);
-  twoDifferences.scenarioAnswers.sharedFood.boundary = 1;
-  assert.deepEqual(matching.calculateCompatibility(userProfile(), twoDifferences).agreementsDraft,
-    ["Обсудить, когда убирать посуду после еды.",
-      "Обсудить, какие продукты можно считать общими и как спрашивать разрешение."]);
-
-  const manyDifferences = matching.calculateCompatibility(userProfile(), candidate(2));
-  assert.equal(manyDifferences.agreementsDraft.length, 4);
-  assert.ok(manyDifferences.agreementsDraft.every(proposal => !fallback.includes(proposal)));
-});
-
-test("F2-09/10: приоритет кандидата даёт предупреждение и поднимает вопрос", () => {
-  for (const number of [9, 10]) {
-    const result = matching.calculateCompatibility(userProfile(), candidate(number));
-    assert.ok(result.priorityWarnings.some(item => item.includes("для кандидата")));
-  }
-  const user = { ...userProfile(), priorities: [] };
-  const other = copy(candidate(1));
-  other.sleepSchedule = "flexible";
-  other.noise = "moderate";
-  other.priorities = [];
-  const regular = matching.calculateCompatibility(user, other);
-  other.priorities = ["noise"];
-  const prioritized = matching.calculateCompatibility(user, other);
-  assert.deepEqual([regular.habitScore, regular.scenarioScore, regular.score],
-    [prioritized.habitScore, prioritized.scenarioScore, prioritized.score]);
-  assert.equal(prioritized.discussionPoints[0], regular.discussionPoints[1]);
-  assert.equal(prioritized.discussionPoints[1], regular.discussionPoints[0]);
-  assert.equal(prioritized.priorityWarnings.length, 1);
-});
-
-test("F2-09: предупреждение различает приоритет пользователя и обоих людей", () => {
-  const user = { ...userProfile(), priorities: ["sleepSchedule"] };
-  const other = copy(candidate(1));
-  other.sleepSchedule = "flexible";
-  other.priorities = [];
-  const onlyUser = matching.calculateCompatibility(user, other);
-  assert.ok(onlyUser.priorityWarnings.some(item => item.includes("для тебя")));
-  other.priorities = ["sleepSchedule"];
-  const both = matching.calculateCompatibility(user, other);
-  assert.ok(both.priorityWarnings.some(item => item.includes("для вас обоих")));
-  assert.deepEqual([onlyUser.habitScore, onlyUser.scenarioScore, onlyUser.score],
-    [both.habitScore, both.scenarioScore, both.score]);
-});
-
-test("F2-F/11: подходящие сортируются по S, затем id; исключённые сохраняют порядок", () => {
-  const input = [candidate(6), candidate(4), candidate(3), candidate(2), candidate(5), candidate(1)];
-  const result = matching.evaluateCandidates(userProfile(), input);
-  assert.deepEqual(result.eligible.map(entry => entry.profile.id),
-    ["candidate-01", "candidate-02", "candidate-06", "candidate-03"]);
-  assert.deepEqual(result.eligible.map(entry => entry.result.score), [100, 50, 50, 5]);
-  assert.deepEqual(result.excluded.map(entry => entry.profile.id),
-    ["candidate-04", "candidate-05"]);
-  assert.deepEqual(input.map(profile => profile.id),
-    ["candidate-06", "candidate-04", "candidate-03", "candidate-02", "candidate-05", "candidate-01"]);
-
-  const full = matching.evaluateCandidates(userProfile(), candidates);
-  for (const entry of [...full.eligible, ...full.excluded]) {
-    assert.equal(entry.profile.id, entry.result.candidateId);
-  }
-  for (let index = 1; index < full.eligible.length; index += 1) {
-    const previous = full.eligible[index - 1];
-    const current = full.eligible[index];
-    assert.ok(previous.result.score > current.result.score ||
-      (previous.result.score === current.result.score && previous.profile.id < current.profile.id));
-  }
-  assert.deepEqual(full.excluded.map(entry => entry.profile.id),
-    ["candidate-04", "candidate-05", "candidate-08", "candidate-11", "candidate-12"]);
-});
-
-test("F2-12/13: пустой массив и неверные входы не маскируются результатом", () => {
-  assert.deepEqual(matching.evaluateCandidates(userProfile(), []), { eligible: [], excluded: [] });
-  const allExcluded = matching.evaluateCandidates(userProfile(), [candidate(4), candidate(5)]);
-  assert.deepEqual(allExcluded.eligible, []);
-  assert.equal(allExcluded.excluded.length, 2);
-  assert.throws(() => matching.calculateCompatibility(null, candidate(1)), TypeError);
-  assert.throws(() => matching.calculateCompatibility(userProfile(),
-    { ...candidate(1), budgetMin: "20000" }), TypeError);
-  assert.throws(() => matching.evaluateCandidates({ ...userProfile(), id: "other" }, candidates),
-    TypeError);
-  assert.throws(() => matching.evaluateCandidates(userProfile(), null), TypeError);
-  assert.throws(() => matching.evaluateCandidates(userProfile(), [candidate(1), candidate(1)]),
-    TypeError);
-  assert.throws(() => matching.evaluateCandidates(userProfile(),
-    [copy(candidate(1)), { ...copy(candidate(2)), id: "candidate-01" }]), TypeError);
-  assert.throws(() => matching.evaluateCandidates(userProfile(), [userProfile()]), TypeError);
-});
-
-test("F2-14: расчёты детерминированы и не меняют замороженные входы", () => {
-  const user = deepFreeze(userProfile());
-  const input = deepFreeze(copy([candidate(6), candidate(2), candidate(1), candidate(4)]));
-  const beforeUser = JSON.stringify(user);
-  const beforeInput = JSON.stringify(input);
-  const one = matching.evaluateCandidates(user, input);
-  const two = matching.evaluateCandidates(user, input);
-  assert.deepEqual(one, two);
-  assert.equal(JSON.stringify(user), beforeUser);
-  assert.equal(JSON.stringify(input), beforeInput);
-  matching.calculateCompatibility(user, input[0]);
-  matching.validateProfile(user);
-  assert.equal(JSON.stringify(user), beforeUser);
-  assert.equal(JSON.stringify(input), beforeInput);
-});
-
-// The Node REPL used in this workspace does not expose the CLI test reporter.
-// Keep a count of completed node:test callbacks for an honest local summary.
-await Promise.allSettled(checks);
-if (summary.passed + summary.failed !== checks.length) {
-  throw new Error("Не все проверки node:test завершились");
-}
-globalThis.RoomMatchTestSummary = { ...summary, total: checks.length };
