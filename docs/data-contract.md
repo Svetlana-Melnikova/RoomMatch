@@ -152,6 +152,25 @@ evaluateCandidates(user,candidates)     // {eligible:[{profile,result}],excluded
 
 При исключении `eligible:false`, `score/preliminaryScore/conflictScore/finalScore/habitScore/scenarioScore/individualWeightedScores/commonBudget/commonDistrictSelection/housingMatch/moveInMatch:null`, `blockerCodes` и `blockers` — все причины, остальные массивы пусты. `stage` и `scoreKind` отражают состояние квеста, но UI не выводит процент. `evaluateCandidates` сортирует допущенных по текущему `score` убыванию, затем по ID; исключённые сохраняют порядок входа. Числового порога допуска нет. Входы не изменяются.
 
+### 8.1. Необязательная диагностика для интерфейса
+
+```js
+const diagnostic = RoomMatchMatching.diagnoseSelection(selection, user, { visibleEligibleCount });
+```
+
+- `selection` — полный результат `evaluateCandidates` для того же профиля до текстового поиска и пагинации. От `user` нужен только `cityId`, поэтому можно передать `{ cityId }`.
+- Третий аргумент необязателен. `visibleEligibleCount` — число допущенных анкет после активного текстового поиска, до пагинации. Без активного поиска пропустите аргумент или передайте `{ visibleEligibleCount: null }`. Число должно быть целым и лежать в диапазоне от `0` до `selection.eligible.length`, иначе выбрасывается `RangeError`.
+- Результат содержит `cityId`, `status`, `eligibleCount`, `excludedCount`, `visibleEligibleCount`, `cityCandidateCount`, `cityExcludedCount`, `outsideCityCount`, `blockerCounts` и `cityBlockerCounts`. Счётчики — неотрицательные целые, `visibleEligibleCount` может быть `null`. `cityCandidateCount` включает допущенные и исключённые анкеты выбранного города, `outsideCityCount` — анкеты других городов. Оба числа относятся к исходной выборке подбора.
+- `blockerCounts` содержит встреченные причины всех исключений, `cityBlockerCounts` — только причины исключений анкет с `profile.cityId === user.cityId`. Оба массива состоят из `{code, count}` с `count > 0`, упорядочены по убыванию `count`, затем по коду в лексикографическом порядке. Одна анкета может прибавить единицу нескольким причинам, поэтому их сумма может превышать число исключённых анкет.
+
+| `status` | Условие | Что показать |
+|---|---|---|
+| `no_matches` | `eligibleCount === 0` | Если `cityCandidateCount > 0`, показать частые причины из `cityBlockerCounts`. Если `cityCandidateCount === 0`, сообщить, что в исходной выборке нет анкет выбранного города. `outsideCityCount` можно показать отдельно. |
+| `no_search_results` | Есть допущенные, но `visibleEligibleCount === 0` | Предложить очистить или изменить текстовый запрос. Обязательные условия уже пропустили `eligibleCount` анкет. |
+| `has_matches` | Есть допущенные и число результатов поиска положительно или равно `null` | Показать допущенные, при необходимости использовать городские причины как справку. |
+
+Причины описывают текущий результат. Из их частоты нельзя вывести, сколько анкет появится после изменения одного условия. Поиск, пагинация и подписи кодов из §5 остаются в UI. Метод читает готовый результат, не меняет входы, фильтры, H/K/S или три существующих метода matching.
+
 ## 9. API отчёта `window.RoomMatchReport`
 
 `buildSummary(user,candidate,result)` и `buildDetails(user,candidate,result)` принимают валидные профили и результат matching для пары, **не пересчитывают H/K/S**. Для исключённого возвращают только `{candidateId,eligible:false,score:null,blockerCodes,blockers}`.

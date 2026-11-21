@@ -38,7 +38,7 @@ function browserContext(storage = memoryStorage()) {
 test("v5 modules expose stable APIs and complete demo catalog", () => {
   const { window } = browserContext();
   assert.deepEqual(Object.keys(window.RoomMatchMatching).sort(),
-    ["calculateCompatibility", "evaluateCandidates", "validateProfile"]);
+    ["calculateCompatibility", "diagnoseSelection", "evaluateCandidates", "validateProfile"]);
   assert.deepEqual(Object.keys(window.RoomMatchReport).sort(), ["buildDetails", "buildSummary"]);
   assert.deepEqual(Object.keys(window.RoomMatchStorage).sort(),
     ["clearAll", "deleteProfile", "loadFavorites", "loadProfile", "saveProfile", "setFavorite"]);

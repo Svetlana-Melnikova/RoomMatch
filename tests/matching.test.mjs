@@ -64,7 +64,7 @@ function thrown(fn, code) {
 
 test("M1: public API and schema 5 core and complete profiles", () => {
   assert.deepEqual(Object.keys(matching).sort(),
-    ["validateProfile", "calculateCompatibility", "evaluateCandidates"].sort());
+    ["validateProfile", "calculateCompatibility", "evaluateCandidates", "diagnoseSelection"].sort());
   assert.deepEqual(scenarios.map(item => item.id), scenarioIds);
   assert.deepEqual(matching.validateProfile(user()), { valid: true, errors: {} });
   assert.deepEqual(matching.validateProfile(user({ scenarioAnswers: null })),
@@ -378,4 +378,80 @@ test("M14: compatible reasons and every excluded blocker remain explicit", () =>
   assert.equal(rejected.score, null);
   assert.equal(rejected.blockers.length, 8);
   assert.deepEqual([rejected.housingMatch, rejected.moveInMatch], [null, null]);
+});
+
+test("diagnosis counts overlapping blockers without mixing other cities into local reasons", () => {
+  const profile = deepFreeze(user());
+  const otherDistrict = city.divisions.find(item => item.status === "active" && item.id !== district).id;
+  const otherCities = Array.from({ length: 4 }, (_, i) => candidate({
+    id: `candidate-0${i + 5}`, cityId: "saint_petersburg", housingFormat: "joint_rent",
+    districtSelection: { mode: "all", districtIds: [] }
+  }));
+  const selection = deepFreeze(matching.evaluateCandidates(profile, [
+    candidate({ budgetMin: 60000, budgetMax: 70000, moveInTiming: "later" }),
+    candidate({ id: "candidate-02", budgetMin: 60000, budgetMax: 70000,
+      districtSelection: { mode: "selected", districtIds: [otherDistrict] } }),
+    candidate({ id: "candidate-03", moveInTiming: "later" }),
+    candidate({ id: "candidate-04" }),
+    ...otherCities
+  ]));
+  const before = copy({ selection, profile });
+  const diagnostic = matching.diagnoseSelection(selection, profile);
+  assert.deepEqual(diagnostic, {
+    cityId: "moscow", status: "has_matches", eligibleCount: 1, excludedCount: 7,
+    visibleEligibleCount: null, cityCandidateCount: 4, cityExcludedCount: 3, outsideCityCount: 4,
+    blockerCounts: [
+      { code: "CITY_MISMATCH", count: 4 }, { code: "HOUSING_FORMAT_MISMATCH", count: 4 },
+      { code: "BUDGET_DISJOINT", count: 2 }, { code: "MOVE_IN_TIMING_MISMATCH", count: 2 },
+      { code: "DISTRICTS_DISJOINT", count: 1 }
+    ],
+    cityBlockerCounts: [
+      { code: "BUDGET_DISJOINT", count: 2 }, { code: "MOVE_IN_TIMING_MISMATCH", count: 2 },
+      { code: "DISTRICTS_DISJOINT", count: 1 }
+    ]
+  });
+  const reversed = { ...selection, excluded: [...selection.excluded].reverse() };
+  assert.deepEqual(matching.diagnoseSelection(reversed, profile), diagnostic);
+  assert.deepEqual({ selection, profile }, before);
+  assert.deepEqual(selection.eligible.map(({ result }) =>
+    [result.preliminaryScore, result.conflictScore, result.finalScore]), [[100, 100, 100]]);
+});
+
+test("diagnosis distinguishes hard-filter misses from text search misses", () => {
+  const profile = user();
+  const matched = matching.evaluateCandidates(profile, [candidate()]);
+  const hidden = matching.diagnoseSelection(matched, profile, { visibleEligibleCount: 0 });
+  assert.equal(hidden.status, "no_search_results");
+  assert.equal(hidden.eligibleCount, 1);
+  assert.equal(hidden.visibleEligibleCount, 0);
+  assert.equal(matching.diagnoseSelection(matched, profile, { visibleEligibleCount: 1 }).status,
+    "has_matches");
+  for (const count of [-1, 2, 0.5, "0"]) {
+    assert.throws(() => matching.diagnoseSelection(matched, profile,
+      { visibleEligibleCount: count }), RangeError);
+  }
+
+  const blocked = matching.evaluateCandidates(profile, [candidate({ moveInTiming: "later" })]);
+  const noMatches = matching.diagnoseSelection(blocked, profile, { visibleEligibleCount: 0 });
+  assert.equal(noMatches.status, "no_matches");
+  assert.equal(noMatches.cityCandidateCount, 1);
+  assert.deepEqual(noMatches.cityBlockerCounts, [{ code: "MOVE_IN_TIMING_MISMATCH", count: 1 }]);
+});
+
+test("diagnosis reports an empty selection and a city absent from the selection", () => {
+  const profile = user();
+  const empty = matching.diagnoseSelection(matching.evaluateCandidates(profile, []), profile);
+  assert.deepEqual(empty, {
+    cityId: "moscow", status: "no_matches", eligibleCount: 0, excludedCount: 0,
+    visibleEligibleCount: null, cityCandidateCount: 0, cityExcludedCount: 0, outsideCityCount: 0,
+    blockerCounts: [], cityBlockerCounts: []
+  });
+  const outside = candidate({ cityId: "saint_petersburg",
+    districtSelection: { mode: "all", districtIds: [] } });
+  const noCity = matching.diagnoseSelection(matching.evaluateCandidates(profile, [outside]), profile);
+  assert.equal(noCity.status, "no_matches");
+  assert.equal(noCity.cityCandidateCount, 0);
+  assert.equal(noCity.outsideCityCount, 1);
+  assert.deepEqual(noCity.blockerCounts, [{ code: "CITY_MISMATCH", count: 1 }]);
+  assert.deepEqual(noCity.cityBlockerCounts, []);
 });
