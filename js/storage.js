@@ -11,7 +11,7 @@
     "petTolerance", "foodModel", "personalItemsRule", "housingFormat",
     "moveInTiming", "priorities", "scenarioAnswers"
   ];
-  const CANDIDATE_ID = /^candidate-(?:0[1-9]|[1-9]\d|[1-9]\d{2}|1\d{3}|20[0-4]\d|2050)$/;
+  const CANDIDATE_ID = /^candidate-(?:0[1-9]|[1-9]\d|[1-9]\d{2}|[1-3]\d{3}|40[0-4]\d|4050)$/;
   const MESSAGES = {
     INVALID_PROFILE_INPUT: "Анкета содержит недопустимые поля.",
     INVALID_STORED_PROFILE: "Сохранённая анкета не прошла проверку.",
@@ -132,7 +132,7 @@
     try {
       const catalog = window.RoomMatchData;
       const matching = window.RoomMatchMatching;
-      if (!Array.isArray(catalog) || catalog.length !== 2050 || !matching ||
+      if (!Array.isArray(catalog) || catalog.length !== 4050 || !matching ||
           typeof matching.validateProfile !== "function") return null;
       const ids = new Set();
       for (const candidate of catalog) {

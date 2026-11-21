@@ -824,3 +824,35 @@ body{background:#faf9f6}
 .rm-shell .mobile-nav a[aria-current="page"]{color:var(--forest);font-weight:800}
 .rm-shell .avatar.peach{color:#815a39}
 .rm-shell .accordion-body>p{font-size:17px;line-height:1.7}
+
+/* Финальные пояснения сохраняют существующие цвета и карточки. */
+.rm-shell .score-lead{font-size:16px;line-height:1.65;color:var(--forest);margin:14px 0 0;font-weight:650}
+.rm-shell .match-card .scorebox{max-width:156px;min-width:142px;padding:12px 10px}
+.rm-shell .scorebox small,.rm-shell .big-score span{font-size:15px;line-height:1.5}
+.rm-shell .big-score{max-width:230px;flex-shrink:0}
+.rm-shell .big-score b{display:block;margin-top:8px}
+.rm-shell .meter-row{grid-template-columns:minmax(0,1fr) minmax(45px,100px) 44px}
+.rm-shell .compare-grid .meter-row{grid-template-columns:minmax(0,1fr) 40px 44px}
+.rm-shell .comparison-score{font-size:22px;line-height:1.5;margin:18px 0}
+.rm-shell .diagnostic-reasons{list-style:none;padding:0;display:grid;gap:14px;margin:24px 0;text-align:left}
+.rm-shell .diagnostic-reasons li{padding:18px;border:1px solid var(--border);border-radius:14px;background:#fff}
+.rm-shell .diagnostic-reasons strong,.rm-shell .diagnostic-reasons span{display:block;margin-bottom:10px}
+.rm-shell .diagnostic-empty{padding:28px}
+.rm-shell .diagnostic-empty p{max-width:none}
+.rm-shell .search-empty h2{font-size:23px;line-height:1.4;margin-bottom:12px}
+.rm-shell .search-empty .btn{margin-top:14px}
+.rm-shell .agreement-item{margin-bottom:20px;padding:18px;border:1px solid var(--border);border-radius:16px;background:var(--cream)}
+.rm-shell .agreement-item .textarea{min-height:130px;background:#fff}
+.rm-shell .agreement-item .draft-checkbox{font-size:16px;margin-top:12px}
+@media(max-width:560px){
+ .rm-shell .match-card{grid-template-columns:52px minmax(0,1fr)}
+ .rm-shell .match-card .rightbar{grid-column:1/-1;grid-row:auto;display:flex;justify-content:space-between;align-items:center;width:100%;gap:12px}
+ .rm-shell .match-card .scorebox{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;max-width:calc(100% - 56px);min-width:0;text-align:left;padding:10px 12px}
+ .rm-shell .scorebox small{flex:1 1 120px;overflow-wrap:normal}
+ .rm-shell .scorebox strong{flex:0 0 auto}
+ .rm-shell .book-btn{flex-shrink:0}
+ .rm-shell .big-score{max-width:100%;flex-shrink:1}
+ .rm-shell .diagnostic-empty{padding:20px}
+ .rm-shell .diagnostic-reasons li,.rm-shell .agreement-item{padding:14px}
+ .rm-shell .compare-grid .meter-row{grid-template-columns:minmax(0,1fr) 45px 44px}
+}
