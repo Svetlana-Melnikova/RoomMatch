@@ -30,21 +30,23 @@ const pair = `(() => {
   return {user,candidate};
 })()`;
 
-test("report exposes two public APIs and accepts candidate-2050", () => {
+test("report exposes two public APIs and accepts the original and expanded upper IDs", () => {
   const context = setup();
   assert.deepEqual(Object.keys(context.window.RoomMatchReport).sort(),
     ["buildDetails", "buildSummary"]);
-  const result = run(context, `(() => {
-    const {user} = ${pair};
-    const candidate = JSON.parse(JSON.stringify(user));
-    candidate.id = "candidate-2050";
-    candidate.housingFormat = user.housingFormat === "seeking_room" ?
-      "offering_room" : user.housingFormat === "offering_room" ?
-      "seeking_room" : "joint_rent";
-    const match = window.RoomMatchMatching.calculateCompatibility(user,candidate);
-    return window.RoomMatchReport.buildSummary(user,candidate,match);
-  })()`);
-  assert.equal(result.candidateId, "candidate-2050");
+  for (const id of ["candidate-2050", "candidate-4050"]) {
+    const result = run(context, `(() => {
+      const {user} = ${pair};
+      const candidate = JSON.parse(JSON.stringify(user));
+      candidate.id = ${JSON.stringify(id)};
+      candidate.housingFormat = user.housingFormat === "seeking_room" ?
+        "offering_room" : user.housingFormat === "offering_room" ?
+        "seeking_room" : "joint_rent";
+      const match = window.RoomMatchMatching.calculateCompatibility(user,candidate);
+      return window.RoomMatchReport.buildSummary(user,candidate,match);
+    })()`);
+    assert.equal(result.candidateId, id);
+  }
 });
 
 test("preliminary report carries H and never claims quest completion", () => {

@@ -84,7 +84,7 @@
     const match = /^candidate-(\d+)$/.exec(id);
     if (!match) return false;
     const number = Number(match[1]);
-    return integerInRange(number, 1, 2050) &&
+    return integerInRange(number, 1, 4050) &&
       id === `candidate-${String(number).padStart(2, "0")}`;
   }
 
@@ -495,5 +495,44 @@
     return { eligible, excluded };
   }
 
-  window.RoomMatchMatching = { validateProfile, calculateCompatibility, evaluateCandidates };
+  function diagnoseSelection(selection, { cityId }, { visibleEligibleCount = null } = {}) {
+    const eligibleCount = selection.eligible.length;
+    const excludedCount = selection.excluded.length;
+    if (visibleEligibleCount !== null && !integerInRange(visibleEligibleCount, 0, eligibleCount)) {
+      throw new RangeError("Число результатов текстового поиска вне диапазона допуска");
+    }
+
+    const allCounts = new Map();
+    const cityCounts = new Map();
+    let cityExcludedCount = 0;
+    for (const { profile, result } of selection.excluded) {
+      const inCity = profile.cityId === cityId;
+      if (inCity) cityExcludedCount += 1;
+      for (const code of new Set(result.blockerCodes)) {
+        allCounts.set(code, (allCounts.get(code) ?? 0) + 1);
+        if (inCity) cityCounts.set(code, (cityCounts.get(code) ?? 0) + 1);
+      }
+    }
+
+    function sortedCounts(counts) {
+      return [...counts].sort(([leftCode, leftCount], [rightCode, rightCount]) =>
+        rightCount - leftCount || (leftCode < rightCode ? -1 : leftCode > rightCode ? 1 : 0))
+        .map(([code, count]) => ({ code, count }));
+    }
+
+    let status = "has_matches";
+    if (eligibleCount === 0) status = "no_matches";
+    else if (visibleEligibleCount === 0) status = "no_search_results";
+
+    return {
+      cityId, status, eligibleCount, excludedCount, visibleEligibleCount,
+      cityCandidateCount: eligibleCount + cityExcludedCount,
+      cityExcludedCount,
+      outsideCityCount: excludedCount - cityExcludedCount,
+      blockerCounts: sortedCounts(allCounts),
+      cityBlockerCounts: sortedCounts(cityCounts)
+    };
+  }
+
+  window.RoomMatchMatching = { validateProfile, calculateCompatibility, evaluateCandidates, diagnoseSelection };
 })();

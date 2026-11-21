@@ -30,6 +30,7 @@
     }catch{state.selection=null;state.selectionError='Не удалось выполнить подбор. Это ошибка обработки данных, а не отсутствие подходящих кандидатов. Повтори попытку или вернись к анкете.';return false;}
   }
   function saveProfile(){const check=validation();if(!check.valid){form().showErrors(check.errors);navigate(form().errorRoute(check.errors));return false;}const profile=form().profile(),saved=storage('saveProfile',profile);if(!saved.ok){notice('Сохранить данные не удалось. '+saved.message,true);return false;}state.savedSignature=storedSignature(profile);notice('Анкета сохранена на этом устройстве. Описание, контакты, результаты и демо-заявки не сохраняются.');return true;}
+  function focusQuestion(field,route){state.focusQuestion=field;navigate(route);}
   function navigate(route){if(window.location.hash==='#/'+route)render();else window.location.hash='#/'+route;}
   function completeQuestionnaire(){
     const result=validation();
@@ -72,6 +73,7 @@
     document.querySelectorAll('[data-shell-route]').forEach(node=>{if(node.getAttribute('data-shell-route')===navRoute)node.setAttribute('aria-current','page');else node.removeAttribute('aria-current');});
     const heading=active.querySelector('h1');document.title=(heading?heading.textContent:'RoomMatch')+' — RoomMatch';
     if(moveFocus){if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}window.scrollTo({top:0,behavior:'instant'});}
+    if(state.focusQuestion){const field=state.focusQuestion;state.focusQuestion=null;const control=document.getElementById('draft-'+field)||active.querySelector('[name="draft-'+field+'"]');if(control){control.focus();control.scrollIntoView?.({block:'center',behavior:'instant'});}}
     if((route==='matches'||route==='favorites') && state.returnTo && state.returnTo.route===route){
       const target=document.getElementById(state.returnTo.buttonId);if(target)target.focus({preventScroll:true});window.scrollTo(0,state.returnTo.scroll);state.returnTo=null;
     }
@@ -99,6 +101,6 @@
     document.querySelector('.skip-link')?.addEventListener('click',event=>{event.preventDefault();document.getElementById('main-content').focus();});
     window.addEventListener('hashchange',()=>render());render(false);
   }
-  window.RoomMatchApp={start,navigate,render,notice,invalidate,completeQuestionnaire,validation,ensureSelection,guard,state,toggleFavorite,openCandidate,removeData,saveProfile,profile:()=>form().profile(),storage};
+  window.RoomMatchApp={start,navigate,render,notice,invalidate,completeQuestionnaire,validation,ensureSelection,guard,state,toggleFavorite,openCandidate,removeData,saveProfile,focusQuestion,profile:()=>form().profile(),storage};
   start();
 })();

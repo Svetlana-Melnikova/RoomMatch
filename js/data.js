@@ -4823,7 +4823,7 @@ window.RoomMatchData = (() => {
     };
   }
 
-  const next = seededRandom(0x524d2026);
+  let next = seededRandom(0x524d2026);
   const pick = items => items[Math.floor(next() * items.length)];
   const between = (min, max) => min + Math.floor(next() * (max - min + 1));
 
@@ -4908,6 +4908,140 @@ window.RoomMatchData = (() => {
         dishes: between(1, 4),
         guests,
         overnightGuests: guests === 1 ? 1 : between(1, 4),
+        homeWorkDays: between(1, 4),
+        smokingTolerance: between(1, 4),
+        petTolerance: between(1, 5),
+        foodModel: between(1, 4),
+        personalItemsRule: between(1, 3),
+        priorities: prioritiesFor(),
+        scenarioAnswers: answersFor(number)
+      });
+    }
+  }
+  // Append a separate cohort. Leave the legacy quotas and its random stream intact.
+  const additions = {
+    moscow: { count: 1500, budget: [18, 58] },
+    saint_petersburg: { count: 300, budget: [14, 42] },
+    kazan: { count: 25, budget: [12, 34] },
+    yekaterinburg: { count: 25, budget: [12, 35] },
+    novosibirsk: { count: 25, budget: [11, 34] },
+    nizhny_novgorod: { count: 25, budget: [11, 33] },
+    samara: { count: 25, budget: [10, 31] },
+    krasnodar: { count: 25, budget: [12, 35] },
+    rostov_on_don: { count: 25, budget: [11, 33] },
+    ufa: { count: 25, budget: [10, 32] }
+  };
+  next = seededRandom(0x524d4050);
+  const nameRandom = seededRandom(0x4e4d4050);
+  const extraSurnames = [
+    "Алексеев", "Афанасьев", "Баженов", "Быстров", "Виноградов", "Власов",
+    "Герасимов", "Глухов", "Дорофеев", "Дроздов", "Евдокимов", "Жуков",
+    "Зимин", "Игнатьев", "Исаев", "Калинин", "Капустин", "Кириллов",
+    "Ковалёв", "Колесников", "Комиссаров", "Котов", "Кудряшов", "Лебедев",
+    "Логинов", "Максимов", "Матвеев", "Мишин", "Нестеров", "Панфилов",
+    "Петров", "Попов", "Прохоров", "Савельев", "Семёнов", "Соболев",
+    "Третьяков", "Трофимов", "Ушаков", "Филиппов", "Харитонов", "Цветков",
+    "Чистов", "Шаров", "Шубин", "Юдин"
+  ];
+
+  function shuffle(items) {
+    for (let index = items.length - 1; index > 0; index -= 1) {
+      const other = Math.floor(nameRandom() * (index + 1));
+      [items[index], items[other]] = [items[other], items[index]];
+    }
+    return items;
+  }
+
+  const names = {
+    female: shuffle(femaleNames.flatMap(first => extraSurnames.map(last => `${first} ${last}а`))),
+    male: shuffle(maleNames.flatMap(first => extraSurnames.map(last => `${first} ${last}`)))
+  };
+  // Mix short nicknames with themed phrases. Each phrase uses matching grammatical gender.
+  const nicknames = [
+    "Абрикос", "Аврора", "Агат", "Анемон", "Арника", "Базилик", "Барбарис", "Бархат",
+    "Бисквит", "Брусника", "Варежка", "Вереск", "Вишня", "Галька", "Горлица", "Графит",
+    "Ежевика", "Жимолость", "Зяблик", "Ирис", "Камелия", "Карамель", "Каштан", "Киви",
+    "Кипарис", "Клевер", "Клюква", "Колибри", "Корица", "Лаванда", "Лагуна", "Лайм",
+    "Лепесток", "Лимон", "Липа", "Малина", "Мандарин", "Марципан", "Метеор", "Мимоза",
+    "Морошка", "Мрамор", "Мускат", "Нарцисс", "Нектар", "Одуванчик", "Олива", "Омела",
+    "Опал", "Папоротник", "Персик", "Платан", "Пломбир", "Плющ", "Подсолнух", "Попугай",
+    "Ракушка", "Рябина", "Сверчок", "Сирень", "Скворец", "Слива", "Сурок", "Таволга",
+    "Топаз", "Тюльпан", "Фиалка", "Финик", "Хризантема", "Цикорий", "Чабрец", "Шелест",
+    "Шиповник", "Шмель", "Ясень", "Ястреб"
+  ];
+  const nicknameThemes = [
+    {
+      adjectives: ["Северный", "Тихий", "Утренний", "Осенний", "Летний", "Зимний",
+        "Морской", "Дальний", "Лунный", "Пасмурный", "Солнечный", "Звёздный",
+        "Облачный", "Вечерний", "Янтарный", "Сумеречный"],
+      nouns: ["прибой", "перевал", "остров", "лес", "сад", "ветер", "берег", "маяк",
+        "мыс", "склон", "залив", "ручей", "парк", "бульвар", "порт", "пруд"]
+    },
+    {
+      adjectives: ["Тёплая", "Тихая", "Ранняя", "Осенняя", "Летняя", "Зимняя",
+        "Весенняя", "Дальняя", "Лунная", "Ясная", "Солнечная", "Звёздная",
+        "Облачная", "Вечерняя", "Туманная", "Рассветная"],
+      nouns: ["тропа", "река", "поляна", "роща", "пристань", "долина", "бухта", "улица",
+        "просека", "аллея", "набережная", "терраса", "вершина", "низина", "гавань", "опушка"]
+    },
+    {
+      adjectives: ["Любопытный", "Уютный", "Задумчивый", "Рыжий", "Сонный", "Мечтательный",
+        "Весёлый", "Шустрый", "Робкий", "Упрямый", "Молчаливый", "Неторопливый",
+        "Важный", "Хитрый", "Книжный", "Домашний"],
+      nouns: ["кот", "лисенок", "ёж", "пёс", "енот", "кролик", "бобр", "воробей",
+        "журавль", "ворон", "пингвин", "хомяк", "барсук", "козлёнок", "медвежонок", "тюлень"]
+    }
+  ];
+  for (const { adjectives, nouns } of nicknameThemes) {
+    for (const adjective of adjectives) {
+      for (const noun of nouns) nicknames.push(`${adjective} ${noun}`);
+    }
+  }
+  shuffle(nicknames);
+
+  const nameOffset = profiles.length;
+  const ageBands = [[18, 25], [23, 35], [27, 45], [36, 55], [48, 72]];
+  const bedtimeSlots = [
+    ["21:00", "21:30", "22:00", "22:30"],
+    ["23:00", "23:30", "00:00", "00:30", "01:00"],
+    ["01:30", "02:00", "02:30", "03:00", "03:30"]
+  ];
+  const wakeOptions = [[1, 1, 2, 2, 3], [1, 2, 2, 3, 4], [2, 3, 3, 4], [1, 2, 3, 4, 4]];
+  for (const city of window.RoomMatchGeo) {
+    const { count, budget } = additions[city.id];
+    for (let index = 0; index < count; index += 1) {
+      const ordinal = profiles.length - nameOffset;
+      const number = profiles.length + 1;
+      const sex = pick(["female", "male"]);
+      const displayName = ordinal % 5 < 3 ? names[sex].pop() : nicknames.pop();
+      const age = between(...pick([ageBands[0], ageBands[1], ageBands[1], ageBands[2],
+        ageBands[2], ageBands[3], ageBands[4]]));
+      const guests = pick([1, 2, 2, 3, 3, 4]);
+      const bedtime = pick([1, 2, 2, 3, 4]);
+      const budgetMin = between(...budget) * 1000;
+      profiles.push({
+        schemaVersion: 5,
+        id: `candidate-${number}`,
+        displayName,
+        age,
+        sex,
+        preferredAgeMin: Math.max(18, age - between(2, 18)),
+        preferredAgeMax: Math.min(100, age + between(2, 22)),
+        preferredSex: pick(["male", "female", "any", "any"]),
+        cityId: city.id,
+        districtSelection: districtSelectionFor(city),
+        budgetMin,
+        budgetMax: budgetMin + between(3, 25) * 1000,
+        housingFormat: pick(formats),
+        moveInTiming: pick(timings),
+        bedtime,
+        bedtimeExact: bedtime === 4 || between(1, 3) !== 1 ? null : pick(bedtimeSlots[bedtime - 1]),
+        wakeTime: pick(wakeOptions[bedtime - 1]),
+        quietAfter: between(1, 6),
+        cleaning: between(1, 4),
+        dishes: between(1, 4),
+        guests,
+        overnightGuests: between(1, guests),
         homeWorkDays: between(1, 4),
         smokingTolerance: between(1, 4),
         petTolerance: between(1, 5),
