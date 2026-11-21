@@ -19,10 +19,12 @@ const scenarioIds = ["mondayMissedCleaning", "tuesdayPersonalItems",
   "saturdayIllness", "sundayFutureRules"];
 const housingFormats = ["seeking_room", "offering_room", "joint_rent"];
 const moveInTimings = ["asap", "within_month", "within_three_months", "later", "flexible"];
+const originalCandidateCount = 2050;
+const totalCandidateCount = 4050;
 const candidateTargets = new Map([
-  ["moscow", 1500], ["saint_petersburg", 150], ["kazan", 50],
-  ["yekaterinburg", 50], ["novosibirsk", 50], ["nizhny_novgorod", 50],
-  ["samara", 50], ["krasnodar", 50], ["rostov_on_don", 50], ["ufa", 50]
+  ["moscow", 3000], ["saint_petersburg", 450], ["kazan", 75],
+  ["yekaterinburg", 75], ["novosibirsk", 75], ["nizhny_novgorod", 75],
+  ["samara", 75], ["krasnodar", 75], ["rostov_on_don", 75], ["ufa", 75]
 ]);
 const cityFacts = [
   ["moscow", "Москва", 132],
@@ -115,7 +117,7 @@ function profileIssues(profile) {
   if (profile.schemaVersion !== 5) issues.push("schemaVersion");
   if (typeof profile.id !== "string" ||
       !/^candidate-(?:0[1-9]|[1-9]\d*)$/.test(profile.id) ||
-      Number(profile.id.slice(10)) > 2050) issues.push("id");
+      Number(profile.id.slice(10)) > totalCandidateCount) issues.push("id");
   if (typeof profile.displayName !== "string" ||
       profile.displayName.trim().length < 2 || profile.displayName.trim().length > 30) {
     issues.push("displayName");
@@ -183,12 +185,12 @@ function assertIssue(profile, field) {
   assert.ok(profileIssues(profile).includes(field), `${field} was not rejected`);
 }
 
-test("D1: classic script publishes geography, questions, seven stories and 2050 v5 candidates", () => {
+test("D1: classic script publishes geography, questions, seven stories and 4050 v5 candidates", () => {
   assert.deepEqual(Object.keys(globalThis.window).sort(),
     ["RoomMatchGeo", "RoomMatchQuestions", "RoomMatchScenarios", "RoomMatchData"].sort());
   assert.equal(geo.length, 10);
   assert.equal(scenarios.length, 7);
-  assert.equal(candidates.length, 2050);
+  assert.equal(candidates.length, totalCandidateCount);
 });
 
 test("D1b: candidate generation is identical in fresh script contexts", () => {
@@ -196,7 +198,7 @@ test("D1b: candidate generation is identical in fresh script contexts", () => {
   const first = runInNewContext(`${source}\nJSON.stringify(window.RoomMatchData)`, { window: {} });
   const second = runInNewContext(`${source}\nJSON.stringify(window.RoomMatchData)`, { window: {} });
   assert.equal(first, second);
-  assert.equal(JSON.parse(first).length, 2050);
+  assert.equal(JSON.parse(first).length, totalCandidateCount);
 });
 
 test("D1c: first 50 profiles retain approved v4 identity and household fields", () => {
@@ -214,6 +216,13 @@ test("D1c: first 50 profiles retain approved v4 identity and household fields", 
     ["Лира", "Маяк", "Сова"]);
   assert.equal(candidates.slice(0, 50).every(profile => profile.schemaVersion === 5 &&
     profile.scenarioAnswers !== null && profile.housingFormat && profile.moveInTiming), true);
+});
+
+test("D1d: all fields of the first 2050 profiles match the preceding catalog", () => {
+  // SHA-256 of JSON.stringify(RoomMatchData) from git revision 43c31d8.
+  const original = candidates.slice(0, originalCandidateCount);
+  const digest = createHash("sha256").update(JSON.stringify(original)).digest("hex");
+  assert.equal(digest, "7ac7e7801bd2f0b968af06a5a01942ef3797c419d3e58b27e37de8131a3c1700");
 });
 
 test("D2: ten city IDs and all 211 real administrative units match the checked notes", () => {
@@ -286,11 +295,12 @@ test("D4: seven stories and all 28 choices exactly match the approved source", (
   }
 });
 
-test("D5: all 2050 complete profiles satisfy schema 5 and use stable unique IDs", () => {
+test("D5: all 4050 complete profiles satisfy schema 5 and use stable unique IDs", () => {
   assert.deepEqual(candidates.map(profile => profile.id),
-    Array.from({ length: 2050 }, (_, index) => index < 50 ?
-      `candidate-${String(index + 1).padStart(2, "0")}` : `candidate-${index + 1}`));
-  assert.equal(new Set(candidates.map(profile => profile.displayName)).size, 2050);
+    Array.from({ length: totalCandidateCount }, (_, index) =>
+      `candidate-${String(index + 1).padStart(2, "0")}`));
+  const original = candidates.slice(0, originalCandidateCount);
+  assert.equal(new Set(original.map(profile => profile.displayName)).size, originalCandidateCount);
   for (const profile of candidates) {
     assert.deepEqual(profileIssues(profile), [], profile.id);
     assert.doesNotMatch(profile.displayName, /@|https?:\/\/|(?:\+7|8)\d{10}/);
@@ -303,6 +313,45 @@ test("D5: all 2050 complete profiles satisfy schema 5 and use stable unique IDs"
   assert.ok(candidates.some(profile => profile.districtSelection.mode === "all"));
   assert.ok(candidates.some(profile => profile.districtSelection.mode === "selected" &&
     profile.districtSelection.districtIds.length > 1));
+});
+
+test("D5b: the 2000 new candidates have 1200 names and 800 distinct pseudonyms", () => {
+  const additions = candidates.slice(originalCandidateCount);
+  const naturalNames = additions.filter(({ displayName }) =>
+    /^[А-ЯЁ][а-яё]+ [А-ЯЁ][а-яё]+$/u.test(displayName));
+  const pseudonyms = additions.filter(({ displayName }) =>
+    /^[А-ЯЁ][а-яё]+(?: [а-яё]+)?$/u.test(displayName));
+  assert.equal(additions.length, 2000);
+  assert.equal(naturalNames.length, 1200);
+  assert.equal(pseudonyms.length, 800);
+  assert.equal(new Set(pseudonyms.map(({ displayName }) => displayName.toLowerCase())).size, 800);
+});
+
+test("D5c: new candidates vary in housing, habits, priorities and all seven choices", () => {
+  const additions = candidates.slice(originalCandidateCount);
+  const fields = ["sex", "preferredSex", "housingFormat", "moveInTiming",
+    ...Object.keys(questionSections)];
+  const choicesFor = {
+    sex: ["male", "female"], preferredSex: ["male", "female", "any"],
+    housingFormat: housingFormats, moveInTiming: moveInTimings
+  };
+  for (const field of fields) {
+    const expected = choicesFor[field] ?? questions[field].options.map(option => option.value);
+    assert.deepEqual(new Set(additions.map(profile => profile[field])), new Set(expected), field);
+  }
+  for (const id of scenarioIds) {
+    assert.deepEqual(new Set(additions.map(profile => profile.scenarioAnswers[id])),
+      new Set([1, 2, 3, 4]), id);
+  }
+  assert.deepEqual(new Set(additions.flatMap(profile => profile.priorities)), priorityIds);
+  assert.deepEqual(new Set(additions.map(profile => profile.priorities.length)), new Set([0, 1, 2, 3]));
+  assert.ok(new Set(additions.map(profile => profile.age)).size >= 30);
+  assert.ok(new Set(additions.map(profile => profile.budgetMin)).size >= 30);
+  assert.ok(new Set(additions.flatMap(profile => profile.districtSelection.districtIds)).size >= 100);
+  const everydayProfiles = new Set(additions.map(profile => JSON.stringify([
+    ...fields.map(field => profile[field]), profile.priorities
+  ])));
+  assert.ok(everydayProfiles.size >= 1900, `${everydayProfiles.size} distinct combinations`);
 });
 
 test("D6: profile boundaries accept 18/100 years, exact 5,000/700,000 ₽, all district mode", () => {

@@ -84,7 +84,7 @@
     const match = /^candidate-(\d+)$/.exec(id);
     if (!match) return false;
     const number = Number(match[1]);
-    return integerInRange(number, 1, 2050) &&
+    return integerInRange(number, 1, 4050) &&
       id === `candidate-${String(number).padStart(2, "0")}`;
   }
 

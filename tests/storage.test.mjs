@@ -206,9 +206,11 @@ test("setFavorite writes canonical IDs, keeps order, removes and rejects unknown
     { ok: true, ids: ["candidate-02", "candidate-03"] });
   const unchanged = backing.values.get(FAVORITES_KEY);
   for (const selected of [true, false]) {
-    assert.deepEqual(plain(context.window.RoomMatchStorage.setFavorite("candidate-9999", selected)),
-      fixture.storageExamples.setFavoriteUnknownId);
-    assert.equal(backing.values.get(FAVORITES_KEY), unchanged);
+    for (const id of ["candidate-4051", "candidate-9999"]) {
+      assert.deepEqual(plain(context.window.RoomMatchStorage.setFavorite(id, selected)),
+        fixture.storageExamples.setFavoriteUnknownId);
+      assert.equal(backing.values.get(FAVORITES_KEY), unchanged);
+    }
   }
 });
 

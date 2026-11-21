@@ -113,10 +113,10 @@ test("M2: strict values, unknown fields, dependent answers and role IDs", () => 
     "later", "flexible"]) {
     assert.equal(matching.validateProfile(user({ moveInTiming: timing })).valid, true);
   }
-  for (const id of ["candidate-01", "candidate-50", "candidate-2050"]) {
+  for (const id of ["candidate-01", "candidate-50", "candidate-2050", "candidate-2051", "candidate-4050"]) {
     assert.equal(matching.validateProfile(candidate({ id })).valid, true);
   }
-  for (const id of ["candidate-00", "candidate-001", "candidate-2051"]) {
+  for (const id of ["candidate-00", "candidate-001", "candidate-4051"]) {
     errorAt(candidate({ id }), "id");
   }
 });

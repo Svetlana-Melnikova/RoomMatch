@@ -73,7 +73,7 @@
     const match = /^candidate-(\d+)$/.exec(id);
     if (!match) return false;
     const number = Number(match[1]);
-    return number >= 1 && number <= 2050 &&
+    return number >= 1 && number <= 4050 &&
       id === `candidate-${String(number).padStart(2, "0")}`;
   }
   function assertProfile(profile, role) {
