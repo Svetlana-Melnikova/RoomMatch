@@ -4,15 +4,116 @@
   const app=()=>window.RoomMatchApp;
   const money=new Intl.NumberFormat('ru-RU');
   const number=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
+  const plurals=new Intl.PluralRules('ru-RU');
   const answer=(field,value)=>window.RoomMatchQuestions[field]?.options.find(option=>option.value===value)?.label||String(value);
   // Это подписи готовых результатов, а не пороги или дополнительная оценка.
   const scoreTitle=result=>result.stage==='full'?'Итоговая совместимость':'Предварительная совместимость';
   function scoreExplanation(result){
     if(result.stage!=='full')return 'Это первый результат по бытовым привычкам. «Неделя вместе» поможет сравнить, как вы предлагаете договариваться в семи повседневных ситуациях.';
     const difference=result.finalScore-result.preliminaryScore;
-    const unit=value=>({one:'процентный пункт',few:'процентных пункта',many:'процентных пунктов',other:'процентного пункта'}[new Intl.PluralRules('ru-RU').select(value)]);
-    const comparison=difference===0?'Итоговый процент совпал с предварительным.':'По сравнению с подбором по привычкам результат '+(difference>0?'выше':'ниже')+' на '+Math.abs(difference)+' '+unit(Math.abs(difference))+'.';
-    return 'После «Недели вместе» учитываются и привычки, и решения семи бытовых ситуаций. '+comparison+' Конкретные ответы и темы для разговора — в подробностях отчёта.';
+    const amount=Math.abs(difference);
+    const unit={one:'процентный пункт',few:'процентных пункта',many:'процентных пунктов',other:'процентного пункта'}[plurals.select(amount)];
+    if(difference===0)return 'Итоговый процент совпал с предварительным. Изменение: 0 процентных пунктов.';
+    return 'По сравнению с подбором по привычкам результат '+(difference>0?'выше':'ниже')+' на '+amount+' '+unit+'.';
+  }
+  const weekRelations={same:'Совпадение',close:'Близкие ответы',different:'Разные подходы'};
+  // Краткие пересказы утверждённых вариантов для обсуждения. Оценки и отношения приходят из отчёта.
+  const weekTopics={
+    mondayMissedCleaning:{
+      approaches:['напомнить о графике и попросить убрать сегодня','согласовать новый срок','убрать сейчас и предложить обмен очередями','в первый раз оставить пропуск без обсуждения'],
+      expectation:'как поступить с уборкой после пропуска',
+      question:'Как вы будете предупреждать о переносе уборки и что сделаете, если смена пропущена?'
+    },
+    tuesdayPersonalItems:{
+      approaches:['каждый раз спрашивать разрешения','согласовать список общих вещей','делать исключение после предупреждения','разрешить пользоваться вещью в таком случае'],
+      expectation:'когда нужно разрешение на использование личных вещей',
+      question:'Для каких вещей нужно разрешение и в каких случаях достаточно предупредить?'
+    },
+    wednesdayUnapprovedExpense:{
+      approaches:['уточнить, была ли покупка нужна','оплатить разово и согласовывать следующие покупки','делить расходы только на то, чем пользуетесь','установить лимит общих трат'],
+      expectation:'когда считать покупку общей и как согласовывать её оплату',
+      question:'Какие покупки вы считаете общими и при какой сумме согласуете их заранее?'
+    },
+    thursdaySharedRoom:{
+      approaches:['договориться об очередности','сравнить срочность дел','разделить пространство или снизить шум','установить расписание'],
+      expectation:'как поделить общую комнату, когда она нужна обоим',
+      question:'Как вы поделите комнату, если она нужна обоим одновременно, и что изменится для срочного дела?'
+    },
+    fridayRepeatQuiet:{
+      approaches:['напомнить о договорённости','уточнить причину и пересмотреть правило','закрепить правило и последствия','допускать редкое исключение после предупреждения'],
+      expectation:'что делать после повторного нарушения тишины',
+      question:'Что вы сделаете при повторном нарушении тишины и какие исключения готовы согласовать?'
+    },
+    saturdayIllness:{
+      approaches:['помочь и затем обменяться очередями','согласовать перенос уборки','иначе распределить нагрузку','сохранить прежний график'],
+      expectation:'как распределить обязанности на время болезни',
+      question:'Как вы распределите уборку на время болезни и когда вернётесь к обычному графику?'
+    },
+    sundayFutureRules:{
+      approaches:['записать договорённости','обсуждать правила каждую неделю','возвращаться к правилам при возникновении проблемы','начать с трёх главных вопросов'],
+      expectation:'с чего начать обсуждение правил и когда к ним возвращаться',
+      question:'Какие правила вы обсудите в первую очередь, как их зафиксируете и когда пересмотрите?'
+    }
+  };
+
+  function weekOverview(ui,summary,heading){
+    const panel=ui.el('section','panel detail-section week-result-overview');
+    panel.append(ui.el('h2','','Что показала «Неделя вместе»'));
+    const scores=ui.el('dl','week-result-scores');
+    for(const [label,value] of [
+      ['Предварительная совместимость',summary.preliminaryScore],
+      ['Сходство решений в ситуациях',summary.conflictScore],
+      ['Итоговая совместимость',summary.finalScore]
+    ]){
+      const item=ui.el('div','week-result-score');
+      item.append(ui.el('dt','',label),ui.el('dd','',number.format(value)+'%'));
+      scores.append(item);
+    }
+    panel.append(scores,ui.el('p','notice score-explanation',scoreExplanation(summary)),
+      ui.button('Смотреть разбор семи ситуаций',()=>{
+        heading.focus({preventScroll:true});
+        heading.scrollIntoView?.({block:'start',behavior:'instant'});
+      },'btn soft small'));
+    return panel;
+  }
+
+  function weekSituation(ui,row){
+    const story=window.RoomMatchScenarios.find(item=>item.id===row.id);
+    const topic=weekTopics[row.id];
+    const userChoice=story.options.find(option=>option.value===row.userChoice);
+    const candidateChoice=story.options.find(option=>option.value===row.candidateChoice);
+    const userApproach=topic.approaches[row.userChoice-1];
+    const candidateApproach=topic.approaches[row.candidateChoice-1];
+    const situation=ui.el('details','accordion week-scenario');
+    const summary=ui.el('summary','');
+    summary.append(ui.el('span','week-scenario-title',story.day+' · '+story.title),
+      ui.el('span','week-scenario-relation',weekRelations[row.relation]+' · '+row.score+'/100'));
+    const body=ui.el('div','accordion-body week-scenario-body');
+    const responses=ui.el('dl','week-scenario-answers');
+    for(const [label,choice] of [['Твой ответ',userChoice],['Ответ кандидата',candidateChoice]]){
+      const item=ui.el('div','');
+      item.append(ui.el('dt','',label),ui.el('dd','',choice.label));
+      responses.append(item);
+    }
+    const same=row.relation==='same';
+    const explanation=same
+      ? 'Вы оба предлагаете '+userApproach+'.'
+      : 'Если ситуация повторится, у вас могут быть разные ожидания о том, '+topic.expectation+'.';
+    const question=same?topic.question:'Когда стоит '+userApproach+', а когда — '+candidateApproach+'?';
+    const discussion=ui.el('div','week-scenario-discussion');
+    discussion.append(ui.el('b','','Что обсудить'),ui.el('p','',question));
+    body.append(ui.el('p','week-scenario-story',story.story),responses,
+      ui.el('p','week-scenario-explanation',explanation),discussion);
+    situation.append(summary,body);
+    return situation;
+  }
+
+  function weekAnalysis(ui,details,title){
+    const section=ui.el('section','panel detail-section week-analysis');
+    section.setAttribute('aria-labelledby',title.id);
+    section.append(title,ui.el('p','','Раскрой ситуацию, чтобы прочитать оба ответа и подготовить вопрос для разговора.'));
+    for(const row of details.scenarioBreakdown)section.append(weekSituation(ui,row));
+    return section;
   }
   const blockerTopics={
     CITY_MISMATCH:['Выбран другой город','housing','cityId','Проверить город'],
@@ -152,18 +253,27 @@
     const banner=ui.el('section','summary-banner');banner.append(ui.el('span','check','✓'),ui.el('h2','',summary.headline));content.append(banner);
     const person=ui.el('div','panel profile-heading');const meta=ui.el('div','');meta.append(ui.el('h2','',profile.displayName+', '+profile.age),ui.el('p','meta-line',cityName(profile.cityId)+' · '+districtNames(profile)),ui.el('p','meta-line',budget(profile)));
     const score=ui.el('div','big-score');score.append(ui.el('span','',scoreTitle(summary)),ui.el('b','',summary.score+'%'));person.append(avatar(ui,profile),meta,score);content.append(person,ui.el('p','meta-line',(profile.sex==='male'?'Мужской':'Женский')+' · '+answer('housingFormat',profile.housingFormat)+' '+answer('moveInTiming',profile.moveInTiming)),ui.el('p','meta-line','Общий бюджет: '+money.format(result.commonBudget.min)+'–'+money.format(result.commonBudget.max)+' ₽ / мес. на человека'));
-    content.append(ui.el('p','notice score-explanation',scoreExplanation(result)));
+    const weekTitle=ui.el('h2','','Семь историй «Недели вместе»');
+    weekTitle.id='week-analysis-title';
+    weekTitle.tabIndex=-1;
+    if(summary.stage==='full'){
+      content.append(weekOverview(ui,summary,weekTitle));
+    }else{
+      const invitation=ui.el('section','panel detail-section week-result-overview');
+      invitation.append(ui.el('p','score-explanation',scoreExplanation(summary)),
+        ui.link('Открыть «Неделю вместе»','#/week/1','btn soft small'));
+      content.append(invitation);
+    }
     const columns=ui.el('div','details-grid');columns.append(categories(ui,summary.categoryScores));const facts=ui.el('div','panel detail-section');facts.append(ui.el('h3','','Что важно знать'),ui.el('h4','','В чём вы совпадаете'),ui.list(summary.matches.length?summary.matches:['Полных совпадений в кратком отчёте нет.']),ui.el('h4','','В чём вы различаетесь'),ui.list(summary.differences.length?summary.differences:['Различий в кратком отчёте нет.']));columns.append(facts);content.append(columns);
     if(details.priorityWarnings.length){const warnings=reportList(ui,'Особенно важно обсудить',details.priorityWarnings.map(item=>warningText(item,profile)));warnings.classList.add('report-important');content.append(warnings);}
     const questions=reportList(ui,'Вопросы для первого разговора',summary.questions);copyButton(ui,questions,summary.questions,'Вопросы для обсуждения');content.append(questions);
-    const accordion=ui.el('details','accordion');accordion.append(ui.el('summary','','Как рассчитывается совместимость'));const weekAccordion=ui.el('details','accordion');weekAccordion.append(ui.el('summary','','Что показала «Неделя вместе»'));const boundariesAccordion=ui.el('details','accordion');boundariesAccordion.append(ui.el('summary','','Различия предпочтений и рекомендации'));const body=ui.el('div','accordion-body');
-    body.append(ui.el('h3','','Что учитывает результат'),ui.el('p','','H · Бытовые ответы: '+details.preliminaryScore+'/100.'+(details.stage==='full'?' K · Семь ситуаций: '+number.format(details.conflictScore)+'/100. S · Итоговый индекс: '+details.finalScore+'/100.':' Неделя пока не завершена; итоговая совместимость ещё не рассчитана.')),ui.el('p','','S объединяет H и K с весами 80/20. Это учебная модель сходства ответов, не прогноз отношений.'));
+    if(summary.stage==='full')content.append(weekAnalysis(ui,details,weekTitle));
+    const accordion=ui.el('details','accordion');accordion.append(ui.el('summary','','Как рассчитывается совместимость'));const boundariesAccordion=ui.el('details','accordion');boundariesAccordion.append(ui.el('summary','','Различия предпочтений и рекомендации'));const body=ui.el('div','accordion-body');
+    body.append(ui.el('h3','','Что учитывает результат'),ui.el('p','','Предварительная оценка основана на бытовых привычках. В итоговой оценке 80% веса приходится на привычки, 20% — на решения семи ситуаций. Модель сравнивает указанные в анкете ответы.'));
     const habits=ui.el('section','detail-section');habits.append(ui.el('h3','','Повседневные привычки'));
     for(const row of details.habitsBreakdown){const question=window.RoomMatchQuestions[row.field],item=ui.el('article','habit-detail');item.append(ui.el('h4','',question.label));for(const [label,value] of [['Ты',row.userValue],['Кандидат',row.candidateValue]])item.append(ui.el('p','',label+': '+question.options.find(option=>option.value===value).label));item.append(ui.el('p','hint','Сравниваем именно выбранные ответы, а не оцениваем характер человека.'));habits.append(item);}body.append(habits);
-    const scenarios=ui.el('section','detail-section');scenarios.append(ui.el('h3','','Семь историй «Недели вместе»'));if(!details.scenarioBreakdown.length)scenarios.append(ui.el('p','','Квест необязателен и пока не завершён. Неполные ответы не участвуют в оценке.'),ui.link('Пройти неделю','#/week/1','btn ghost small'));
-    for(const row of details.scenarioBreakdown){const story=window.RoomMatchScenarios.find(item=>item.id===row.id),item=ui.el('article','scenario-detail');item.append(ui.el('h4','',story.day+' · '+story.title),ui.el('p','',story.story));for(const [label,value] of [['Ты',row.userChoice],['Кандидат',row.candidateChoice]])item.append(ui.el('p','',label+': '+story.options.find(option=>option.value===value).label));item.append(ui.el('p','hint',({same:'Вы выбрали одинаковые варианты.',close:'Алгоритм относит эти варианты к смыслово близким.',different:'Вы выбрали разные подходы: стоит обсудить их заранее.'}[row.relation]||'Ответы можно обсудить при знакомстве.')+' Сходство решений: '+row.score+'%'));scenarios.append(item);}weekAccordion.append(scenarios);
     if(details.preferenceDifferences.length){const differences=ui.el('section','detail-section');differences.append(ui.el('h3','','Предпочтения по курению и питомцам'),ui.el('p','hint','Это сравнение допусков. Из него нельзя делать вывод, курит ли человек или есть ли у него животное.'));for(const row of details.preferenceDifferences){const q=window.RoomMatchQuestions[row.field];differences.append(ui.el('h4','',q.label),ui.el('p','','Ты: '+q.options.find(o=>o.value===row.userValue).label),ui.el('p','','Кандидат: '+q.options.find(o=>o.value===row.candidateValue).label));}boundariesAccordion.append(differences);}
-    boundariesAccordion.append(reportList(ui,'Рекомендации для разговора',details.recommendations));accordion.append(body);content.append(accordion,weekAccordion,boundariesAccordion);
+    boundariesAccordion.append(reportList(ui,'Рекомендации для разговора',details.recommendations));accordion.append(body);content.append(accordion,boundariesAccordion);
     const agreements=ui.el('details','accordion');agreements.append(ui.el('summary','','Предложения к совместным договорённостям'),reportList(ui,'Черновик для обсуждения',details.agreementsDraft));agreements.append(ui.el('p','hint','Это предложения для обсуждения, а не уже принятые обязательства.'));copyButton(ui,agreements,details.agreementsDraft,'Предложения к совместным договорённостям');agreements.append(ui.link('Редактировать черновик','#/agreements/'+id,'btn soft small'));content.append(agreements);
     if(profile.aboutMe)content.append(reportList(ui,'Немного о человеке',[profile.aboutMe]));
     const actions=ui.el('div','report-actions');actions.append(ui.link('Отправить демо-заявку →','#/request/'+id),ui.link('← К кандидатам','#/'+(app().state.returnTo?.route||'matches'),'btn ghost'),favorite(ui,profile));content.append(actions);wrap.append(content);container.append(wrap);

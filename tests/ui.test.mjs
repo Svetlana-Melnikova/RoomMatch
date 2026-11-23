@@ -174,3 +174,120 @@ test('UI: недоступный выбранный кандидат не соз
   for(const id of ids)await s.click(s.id('compare-'+id));state.selection.eligible=state.selection.eligible.filter(entry=>entry.profile.id!==ids[0]);s.go('compare');assert.equal(s.active().querySelector('.compare-grid'),null);assert.equal(s.id('comparison-prompt').textContent,'Выберите ещё одного кандидата для сравнения');assert.deepEqual(plain(state.compareIds),[ids[1]]);
   await s.click(s.id('compare-'+ids[1]));assert.equal(state.compareIds.length,0);assert.equal(s.id('comparison-prompt').textContent,'Выберите кандидатов для сравнения');
 });
+
+test('UI: видимая сводка показывает готовые H, K, S и рост, снижение или нулевое изменение',()=>{
+  const site=boot();
+  const profile=broadProfile(site);
+  profile.scenarioAnswers=Object.fromEntries(site.window.RoomMatchScenarios.map(story=>[story.id,1]));
+  restore(site,profile);
+  site.go('matches');
+  const entries=site.window.RoomMatchApp.state.selection.eligible;
+  const format=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
+  for(const [sign,description] of [[1,'выше на '],[-1,'ниже на '],[0,'Изменение: 0 процентных пунктов.']]){
+    const entry=entries.find(({result})=>Math.sign(result.finalScore-result.preliminaryScore)===sign);
+    assert.ok(entry,'нет подходящей пары для знака '+sign);
+    const {result}=entry;
+    site.go('candidate/'+entry.profile.id);
+    const overview=site.active().querySelector('.week-result-overview');
+    assert.deepEqual(overview.querySelectorAll('dt').map(node=>node.textContent),
+      ['Предварительная совместимость','Сходство решений в ситуациях','Итоговая совместимость']);
+    assert.deepEqual(overview.querySelectorAll('dd').map(node=>node.textContent),
+      [result.preliminaryScore,result.conflictScore,result.finalScore].map(value=>format.format(value)+'%'));
+    const delta=overview.querySelector('.score-explanation').textContent;
+    assert.ok(delta.includes(sign ? description+Math.abs(result.finalScore-result.preliminaryScore)+' процентн' : description));
+  }
+  assert.equal(site.calculations,1);
+});
+
+test('UI: семь отдельных разборов показывают дословные ответы и вопросы по выбранным подходам',async()=>{
+  const site=boot();
+  const candidate=site.window.RoomMatchData[0];
+  const profile=broadProfile(site);
+  profile.scenarioAnswers={...profile.scenarioAnswers,mondayMissedCleaning:2,tuesdayPersonalItems:4};
+  restore(site,profile);
+  site.go('candidate/'+candidate.id);
+  const entry=site.window.RoomMatchApp.state.selection.eligible.find(item=>item.profile.id===candidate.id);
+  const rows=site.active().querySelectorAll('.week-scenario');
+  assert.equal(rows.length,7);
+  assert.deepEqual([...new Set(Array.from(entry.result.scenarioBreakdown,item=>item.relation))].sort(),
+    ['close','different','same']);
+  const relations={same:'Совпадение',close:'Близкие ответы',different:'Разные подходы'};
+  const selectedText=(story,value)=>story.options.find(option=>option.value===value).label;
+  rows.forEach((row,index)=>{
+    const story=site.window.RoomMatchScenarios[index];
+    const result=entry.result.scenarioBreakdown[index];
+    assert.equal(row.tagName,'details');
+    assert.notEqual(row.open,true);
+    assert.equal(row.querySelector('.week-scenario-title').textContent,story.day+' · '+story.title);
+    assert.equal(row.querySelector('.week-scenario-story').textContent,story.story);
+    assert.equal(row.querySelector('.week-scenario-relation').textContent,relations[result.relation]+' · '+result.score+'/100');
+    assert.deepEqual(row.querySelectorAll('dd').map(node=>node.textContent),
+      [selectedText(story,profile.scenarioAnswers[story.id]),selectedText(story,candidate.scenarioAnswers[story.id])]);
+    assert.match(row.querySelector('.week-scenario-discussion p').textContent,/[?]$/);
+    assert.match(row.querySelector('.week-scenario-explanation').textContent,
+      result.relation==='same'?/^Вы оба предлагаете/:/могут быть разные ожидания/);
+  });
+  assert.match(rows[0].querySelector('.week-scenario-discussion p').textContent,
+    /согласовать новый срок.*напомнить о графике и попросить убрать сегодня/);
+  await site.click(site.active().querySelector('.week-result-overview button'));
+  assert.equal(site.id('week-analysis-title').focused,true);
+});
+
+test('UI: частичная неделя оставляет только H и не восстанавливает ответы из хранилища',()=>{
+  const site=boot();
+  const profile=broadProfile(site);
+  profile.scenarioAnswers=null;
+  restore(site,profile);
+  const id=site.window.RoomMatchData[0].id;
+  const assertPreliminary=current=>{
+    const report=current.active();
+    assert.match(report.querySelector('.big-score').textContent,/Предварительная совместимость/);
+    assert.equal(report.querySelector('.week-result-scores'),null);
+    assert.equal(report.querySelector('.week-analysis'),null);
+    assert.ok(report.querySelector('.week-result-overview a'));
+  };
+  site.go('candidate/'+id);
+  assertPreliminary(site);
+  site.go('week/1');
+  const stories=site.window.RoomMatchScenarios;
+  for(let i=0;i<6;i++){
+    site.choose(stories[i].id,0);
+    site.submit();
+  }
+  site.go('candidate/'+id);
+  assertPreliminary(site);
+  assert.equal(site.window.RoomMatchApp.saveProfile(),true);
+  assert.equal(JSON.parse(site.values.get(PROFILE)).scenarioAnswers,null);
+  const reloaded=boot({values:site.values,hash:'#/candidate/'+id});
+  assertPreliminary(reloaded);
+  reloaded.go('week/1');
+  assert.equal(reloaded.id('draft-'+stories[0].id+'-0').checked,false);
+});
+
+test('UI: сохранённый квест восстанавливается, а правка ответа обновляет отчёт и сравнение',async()=>{
+  const site=boot();
+  restore(site);
+  assert.equal(site.window.RoomMatchApp.saveProfile(),true);
+  const candidate=site.window.RoomMatchData[0];
+  const reloaded=boot({values:site.values,hash:'#/candidate/'+candidate.id});
+  const story=reloaded.window.RoomMatchScenarios[0];
+  const current=()=>reloaded.active().querySelector('.week-scenario-answers dd').textContent;
+  assert.equal(current(),story.options.find(option=>option.value===candidate.scenarioAnswers[story.id]).label);
+  const oldScore=reloaded.window.RoomMatchApp.state.selection.eligible.find(entry=>entry.profile.id===candidate.id).result.conflictScore;
+  reloaded.go('week/1');
+  reloaded.choose(story.id,2);
+  reloaded.go('candidate/'+candidate.id);
+  assert.equal(current(),story.options[2].label);
+  const updated=reloaded.window.RoomMatchApp.state.selection.eligible.find(entry=>entry.profile.id===candidate.id).result;
+  assert.notEqual(updated.conflictScore,oldScore);
+  assert.equal(reloaded.calculations,2);
+  reloaded.go('matches');
+  const entries=reloaded.window.RoomMatchApp.state.selection.eligible.slice(0,5);
+  assert.deepEqual(reloaded.active().querySelectorAll('.match-card .candidate-name').map(node=>node.textContent),
+    Array.from(entries,entry=>entry.profile.displayName+', '+entry.profile.age));
+  for(const entry of entries.slice(0,2))await reloaded.click(reloaded.id('compare-'+entry.profile.id));
+  reloaded.go('compare');
+  assert.deepEqual(reloaded.active().querySelectorAll('.comparison-score').map(node=>node.textContent),
+    Array.from(entries.slice(0,2),entry=>'Итоговая совместимость — '+entry.result.finalScore+'%'));
+  assert.equal(reloaded.calculations,2);
+});
