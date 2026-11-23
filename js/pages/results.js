@@ -60,7 +60,17 @@
     else{first=describe(item.userValue);second=describe(item.candidateValue);}
     return owner+' · '+(window.RoomMatchQuestions[field]?.label||({budget:'Бюджет',district:'Районы'}[item.field])||field)+': ты — '+first+'; кандидат — '+second;
   }
-  function compareButton(ui,profile){const selected=app().state.compareIds.includes(profile.id);const node=ui.button(selected?'✓ В сравнении':'Сравнить',()=>{const ids=app().state.compareIds;if(!selected&&ids.length===3){app().notice('Можно сравнить не больше трёх кандидатов. Убери одного из выбранных.');return;}app().state.compareIds=selected?ids.filter(id=>id!==profile.id):[...ids,profile.id];refreshAt('compare-'+profile.id);},'btn ghost small');node.id='compare-'+profile.id;node.setAttribute('aria-pressed',String(selected));return node;}
+  function compareButton(ui,profile){
+    const selected=app().state.compareIds.includes(profile.id);
+    const node=ui.button(selected?'✓ В сравнении':'Сравнить',()=>{
+      const ids=app().state.compareIds,isSelected=ids.includes(profile.id);
+      if(!isSelected&&ids.length>=3){app().notice('Можно сравнить не более трёх кандидатов');return;}
+      app().state.compareIds=isSelected?ids.filter(id=>id!==profile.id):[...ids,profile.id];
+      refreshAt('compare-'+profile.id);
+      if(!document.getElementById('compare-'+profile.id))document.getElementById('comparison-prompt')?.focus({preventScroll:true});
+    },'btn ghost small');
+    node.id='compare-'+profile.id;node.setAttribute('aria-pressed',String(selected));return node;
+  }
   let pendingDelete=null;
   function cityName(id){return window.RoomMatchGeo.find(city=>city.id===id)?.name||'Не выбран';}
   function districtNames(profile){
@@ -191,9 +201,22 @@
     content.append(data);layout.append(nav,content);wrap.append(layout);container.append(wrap);
   }
   function compare(container,ui){
-    const state=app().state,wrap=ui.el('div','container');wrap.append(heading(ui,'Сравнение кандидатов','До трёх анкет рядом','Сопоставь условия, бытовые ответы и вопросы для разговора. Все показатели взяты из готовых отчётов.'));
+    const state=app().state,wrap=ui.el('div','container');wrap.append(heading(ui,'Сравнение кандидатов','От двух до трёх анкет рядом','Сопоставь условия, бытовые ответы и вопросы для разговора. Все показатели взяты из готовых отчётов.'));
     const chosen=state.compareIds.map(id=>state.selection.eligible.find(entry=>entry.profile.id===id)).filter(Boolean);
-    if(!chosen.length)wrap.append(ui.el('p','notice','Выбери до трёх подходящих кандидатов кнопкой «Сравнить» в каталоге.'));
+    // Неактуальные ID не занимают место в сравнении и не дают пустые колонки.
+    state.compareIds=chosen.map(entry=>entry.profile.id);
+    if(chosen.length<2){
+      const panel=ui.el('section','panel info-card comparison-empty');
+      const prompt=ui.el('h2','',chosen.length?'Выберите ещё одного кандидата для сравнения':'Выберите кандидатов для сравнения');
+      prompt.id='comparison-prompt';prompt.tabIndex=-1;
+      panel.append(prompt,ui.el('p','','Добавьте двух или трёх кандидатов, чтобы сравнить их привычки и условия проживания'));
+      if(chosen.length){
+        const profile=chosen[0].profile,remove=compareButton(ui,profile);remove.textContent='Убрать из сравнения';
+        panel.append(ui.el('h3','',profile.displayName+', '+profile.age),ui.el('p','meta-line',cityName(profile.cityId)),remove);
+      }
+      panel.append(ui.link('Перейти к кандидатам','#/matches','btn primary'));
+      wrap.append(panel);container.append(wrap);return;
+    }
     const grid=ui.el('div','compare-grid');
     chosen.forEach(({profile,result})=>{
       const summary=window.RoomMatchReport.buildSummary(state.user,profile,result),panel=ui.el('section','panel detail-section');

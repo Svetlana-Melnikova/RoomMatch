@@ -146,3 +146,31 @@ test('UI: отметки обсуждения и свежий текст коп�
   const copy=()=>s.active().querySelectorAll('button').find(node=>node.textContent==='Скопировать договорённости');await s.click(copy());assert.ok(copied.includes('[Обсудить отдельно] Обсудить нашу уборку'));assert.match(s.active().querySelector('.copy-status').textContent,/Договорённости скопированы/);
   s.go('matches');s.go('agreements/'+id);assert.equal(s.id('discuss-0').checked,true);s.window.navigator.clipboard=undefined;await s.click(copy());assert.equal(s.active().querySelector('.manual-copy'),null);const manual=s.active().querySelectorAll('textarea').find(node=>node.readOnly);assert.ok(manual.value.includes('[Обсудить отдельно] Обсудить нашу уборку'));assert.equal(manual.parentElement.hidden,false);assert.equal(manual.selected,true);assert.equal(s.values.size,0);
 });
+
+test('UI: сравнение проходит состояния 0 → 1 → 2 → 3 → 2 → 1 → 0',async()=>{
+  const s=boot();restore(s);s.go('matches');const chosen=s.window.RoomMatchApp.state.selection.eligible.slice(0,4);
+  const ids=chosen.map(entry=>entry.profile.id),state=s.window.RoomMatchApp.state;
+  const checkCount=count=>{assert.equal(state.compareIds.length,count);if(count<2){assert.equal(s.active().querySelector('.compare-grid'),null);assert.equal(s.active().querySelector('.comparison-score'),null);assert.equal(s.active().querySelectorAll('.meter-row').length,0);assert.equal(s.id('comparison-prompt').textContent,count?'Выберите ещё одного кандидата для сравнения':'Выберите кандидатов для сравнения');}else{assert.equal(s.active().querySelector('.compare-grid').children.length,count);assert.equal(s.active().querySelectorAll('.meter-row').length,count*5);}};
+  s.go('compare');checkCount(0);await s.click(s.active().querySelectorAll('a').find(node=>node.textContent==='Перейти к кандидатам'));assert.equal(s.window.location.hash,'#/matches');
+  for(let i=0;i<3;i++){await s.click(s.id('compare-'+ids[i]));s.go('compare');checkCount(i+1);assert.ok(s.active().textContent.includes(chosen[i].profile.displayName));if(i<2)s.go('matches');}
+  s.go('matches');const before=plain(state.compareIds);await s.click(s.id('compare-'+ids[3]));assert.deepEqual(plain(state.compareIds),before);assert.equal(s.id('app-notice').textContent,'Можно сравнить не более трёх кандидатов');
+  s.go('compare');for(let i=2;i>=0;i--){await s.click(s.id('compare-'+ids[i]));checkCount(i);}
+  assert.equal(s.id('comparison-prompt').focused,true);s.go('matches');assert.match(s.active().textContent,/Сравнение · 0 из 3/);s.go('compare');checkCount(0);
+});
+test('UI: после удаления из тройки можно выбрать другого; старый обработчик не создаёт дубликаты',async()=>{
+  const s=boot();restore(s);s.go('matches');const ids=s.window.RoomMatchApp.state.selection.eligible.slice(0,4).map(entry=>entry.profile.id),state=s.window.RoomMatchApp.state;
+  const oldButton=s.id('compare-'+ids[0]);await s.click(oldButton);await s.click(oldButton);assert.equal(state.compareIds.length,0);await s.click(oldButton);assert.deepEqual(plain(state.compareIds),[ids[0]]);
+  for(const id of ids.slice(1,3))await s.click(s.id('compare-'+id));s.go('compare');await s.click(s.id('compare-'+ids[1]));assert.equal(state.compareIds.length,2);
+  s.go('matches');await s.click(s.id('compare-'+ids[3]));assert.deepEqual(plain(state.compareIds),[ids[0],ids[2],ids[3]]);assert.equal(new Set(state.compareIds).size,3);assert.equal(s.id('compare-'+ids[1]).getAttribute('aria-pressed'),'false');assert.equal(s.id('compare-'+ids[3]).getAttribute('aria-pressed'),'true');
+  s.go('compare');assert.equal(s.active().querySelector('.compare-grid').children.length,3);
+});
+test('UI: тот же предел сравнения работает для карточек избранного',async()=>{
+  const s=boot();restore(s);s.go('matches');const ids=s.window.RoomMatchApp.state.selection.eligible.slice(0,4).map(entry=>entry.profile.id),state=s.window.RoomMatchApp.state;
+  for(const id of ids.slice(0,3))await s.click(s.id('compare-'+id));await s.click(s.id('favorite-'+ids[3]));s.go('favorites');await s.click(s.id('compare-'+ids[3]));assert.deepEqual(plain(state.compareIds),plain(ids.slice(0,3)));assert.equal(s.id('compare-'+ids[3]).getAttribute('aria-pressed'),'false');
+  s.go('compare');await s.click(s.id('compare-'+ids[0]));s.go('favorites');await s.click(s.id('compare-'+ids[3]));assert.deepEqual(plain(state.compareIds),[ids[1],ids[2],ids[3]]);
+});
+test('UI: недоступный выбранный кандидат не создаёт фиктивное сравнение или занятое место',async()=>{
+  const s=boot();restore(s);s.go('matches');const state=s.window.RoomMatchApp.state,ids=state.selection.eligible.slice(0,2).map(entry=>entry.profile.id);
+  for(const id of ids)await s.click(s.id('compare-'+id));state.selection.eligible=state.selection.eligible.filter(entry=>entry.profile.id!==ids[0]);s.go('compare');assert.equal(s.active().querySelector('.compare-grid'),null);assert.equal(s.id('comparison-prompt').textContent,'Выберите ещё одного кандидата для сравнения');assert.deepEqual(plain(state.compareIds),[ids[1]]);
+  await s.click(s.id('compare-'+ids[1]));assert.equal(state.compareIds.length,0);assert.equal(s.id('comparison-prompt').textContent,'Выберите кандидатов для сравнения');
+});
