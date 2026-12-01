@@ -369,7 +369,8 @@
     const rawH = userScore + candidateScore === 0 ? 0 :
       2 * userScore * candidateScore / (userScore + candidateScore);
     return {
-      preliminaryScore: Math.round(rawH),
+      // Compensate for floating-point error at half-point boundaries.
+      preliminaryScore: Math.round(rawH + Number.EPSILON * rawH),
       individualWeightedScores: { user: userScore, candidate: candidateScore },
       categoryScores: categories.map(item => ({
         id: item.group.id, label: item.group.label,

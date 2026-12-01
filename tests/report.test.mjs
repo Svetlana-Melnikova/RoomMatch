@@ -244,3 +244,19 @@ test("compatible seeking and offering formats are not described as a difference"
   assert.equal(report.differences.some(text => text.includes("Формат поиска жилья")), false);
   assert.equal(report.questions.includes("Как распределить поиск и предложение комнаты?"), false);
 });
+
+test("district preferences compare the selected districts independently of their order", () => {
+  const context = setup();
+  const summary = run(context, `(() => {
+    const {user,candidate} = ${pair};
+    const districts = ["moscow-002", "moscow-001"];
+    user.priorities = ["district"];
+    user.districtSelection = {mode: "selected", districtIds: districts};
+    const other = {...candidate,
+      districtSelection: {mode: "selected", districtIds: [...districts].reverse()}};
+    const result = window.RoomMatchMatching.calculateCompatibility(user, other);
+    return window.RoomMatchReport.buildSummary(user, other, result);
+  })()`);
+  assert.ok(summary);
+  assert.doesNotMatch(summary.differences.join(" "), /Районы:/);
+});
