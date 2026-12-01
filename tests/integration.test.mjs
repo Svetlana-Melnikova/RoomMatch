@@ -135,3 +135,15 @@ test("original candidates keep the same full and preliminary rankings and result
     assert.equal(createHash("sha256").update(JSON.stringify(results)).digest("hex"), expected);
   }
 });
+
+test("H rounds an exact half-point up despite floating-point error", () => {
+  const context = browserContext();
+  const result = vm.runInContext(`(() => {
+    const user = { ...window.fixture.user, priorities: [] };
+    const candidate = { ...window.fixture.eligibleCandidate, priorities: [],
+      bedtime: 4, wakeTime: 1, quietAfter: 6, cleaning: 4, dishes: 1, guests: 4,
+      overnightGuests: 1, homeWorkDays: 3, foodModel: 3, personalItemsRule: 2 };
+    return window.RoomMatchMatching.calculateCompatibility(user, candidate);
+  })()`, context);
+  assert.equal(result.preliminaryScore, 74);
+});

@@ -1,0 +1,4 @@
+# The historical prototype and development fixtures stay in Git.
+exclude:
+  - design/
+  - tests/

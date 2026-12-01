@@ -217,8 +217,12 @@
   function different(field, user, candidate) {
     if (field === "budget") return user.budgetMin !== candidate.budgetMin ||
       user.budgetMax !== candidate.budgetMax;
-    if (field === "district") return JSON.stringify(user.districtSelection) !==
-      JSON.stringify(candidate.districtSelection);
+    if (field === "district") {
+      const left = user.districtSelection;
+      const right = candidate.districtSelection;
+      return left.mode !== right.mode || left.districtIds.length !== right.districtIds.length ||
+        left.districtIds.some(id => !right.districtIds.includes(id));
+    }
     return user[field] !== candidate[field];
   }
   function issues(user, candidate, result) {
