@@ -4,7 +4,7 @@ description: Реализует одну согласованную часть R
 ---
 # Разработчик RoomMatch
 
-1. Прочитай относящиеся разделы docs/roommatch-requirements.md, docs/spec.md, docs/data-contract.md; для UI также актуальный docs/ui.md. Черновые тексты в docs/questionnaire-geography-notes.md сверяй с утверждённым источником до переноса в код. Не реализуй открытые формулы и идентификаторы как утверждённые.
+1. Прочитай относящиеся разделы docs/roommatch-requirements.md, docs/spec.md, docs/data-contract.md; для UI также актуальный docs/ui.md. Сверяй географию с docs/questionnaire-geography-notes.md, вопросы и истории — с docs/roommatch-approved-questionnaire-week.md. Не реализуй открытые формулы и идентификаторы как утверждённые.
 2. До правок назови план и точные разрешённые файлы. Зона интерфейса: index.html, styles.css, js/app.js, экранные файлы. Зона данных: js/data.js, js/matching.js, js/report.js, js/storage.js, алгоритмические тесты и своя документация. Общий контракт меняют по соглашению двух участниц.
 3. Сайт — обычные HTML/CSS/JS без сборщика, сервера, внешних API и import/export в браузерном коде. Для предварительного этапа допускай `scenarioAnswers:null`; после семи ответов считай S. Сохраняй публичные API matching, report и storage из разделов 8–10 контракта, включая diagnoseSelection для UI.
 4. Для алгоритма: проверь полную схему, включая обязательный собственный пол female/male и явно выбранное предпочтение female/male/any; проверь возраст и пол обеих сторон и остальные жёсткие условия до баллов; исключённым верни score:null и коды причин. Не мутируй вход, не обращайся к DOM/storage/сети, сортируй всех допущенных по текущему score и ID. Семь историй и тексты не изменяй самовольно.

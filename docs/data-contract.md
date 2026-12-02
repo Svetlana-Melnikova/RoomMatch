@@ -1,16 +1,14 @@
 # RoomMatch — контракт данных и интеграции
 
-**Статус:** техническая схема, согласованная обеими участницами 19.11.2026 и подключённая в общем проекте. Внутренний `schemaVersion: 5` не является частью названия продукта. Прежняя формула B/Q/S и каталог 50 анкет сохранены в истории Git.
-
-**Границы курсовой.** Исходники открыты на GitHub. Учебная демонстрация размещена на GitHub Pages и также запускается локально по HTTP.
+Контракт описывает действующую схему данных (`schemaVersion: 5`), алгоритм и интерфейсы модулей RoomMatch. Сервис работает на GitHub Pages и локально по HTTP.
 
 ## 1. Архитектура и экспорты
 
-Статические классические скрипты с `defer`: `js/data.js` → `js/matching.js` → `js/report.js` → `js/storage.js` → `js/app.js`. Экспорты: `window.RoomMatchGeo`, `window.RoomMatchScenarios`, `window.RoomMatchQuestions`, `window.RoomMatchData`, `window.RoomMatchMatching`, `window.RoomMatchReport`, `window.RoomMatchStorage`. Алгоритм и отчёт не обращаются к DOM, хранилищу и сети. UI не пересчитывает H/K/S. Каталог создаётся однократно при загрузке `data.js`.
+Статические классические скрипты с `defer`: `js/data.js` → `js/matching.js` → `js/report.js` → `js/storage.js` → контроллеры `js/pages/` (`home.js`, `about.js`, `privacy.js`, `upcoming.js`, `questionnaire.js`, `results.js`) → `js/app.js`. Экспорты: `window.RoomMatchGeo`, `window.RoomMatchScenarios`, `window.RoomMatchQuestions`, `window.RoomMatchData`, `window.RoomMatchMatching`, `window.RoomMatchReport`, `window.RoomMatchStorage`. Алгоритм и отчёт не обращаются к DOM, хранилищу и сети. UI не пересчитывает H/K/S. Каталог создаётся однократно при загрузке `data.js`.
 
 ## 2. Профиль
 
-Короткая анкета создаёт полный профиль с `scenarioAnswers:null`. После **всех семи** основных историй поле становится объектом семи ответов. Частичный квест остаётся только в памяти UI. Кандидаты всегда содержат семь ответов; условные вопросы для обсуждения не получают выдуманных ответов.
+Короткая анкета создаёт полный профиль с `scenarioAnswers:null`. После **всех семи** основных историй поле становится объектом семи ответов. Частичный квест остаётся только в памяти UI. У каждого кандидата есть ответы на все семь историй.
 
 | Поле | Значение |
 |---|---|
@@ -62,17 +60,17 @@
 
 ## 3. География
 
-`RoomMatchGeo` — единственный справочник десяти городов: `moscow`, `saint_petersburg`, `kazan`, `yekaterinburg`, `novosibirsk`, `nizhny_novgorod`, `samara`, `krasnodar`, `rostov_on_don`, `ufa`. Объект города имеет `id,name,divisionType,divisions`; единица — `id,cityId,name,type,sourceUrl,verifiedAt,status`. Используются уже подтверждённые реальные административные единицы со стабильными ID и `status:"active"`. Источник и дата проверки находятся в `data.js`, второй каталог не создаётся.
+`RoomMatchGeo` — единственный справочник десяти городов: `moscow`, `saint_petersburg`, `kazan`, `yekaterinburg`, `novosibirsk`, `nizhny_novgorod`, `samara`, `krasnodar`, `rostov_on_don`, `ufa`. Объект города имеет `id,name,divisionType,divisions`; единица — `id,cityId,name,type,sourceUrl,verifiedAt,status`. Используются уже подтверждённые реальные административные единицы со стабильными ID и `status:"active"`. Источник и дата проверки находятся в `data.js`. [Географический справочник](questionnaire-geography-notes.md)
 
 `all` требует пустой список районов, `selected` — непустой уникальный набор ID активных единиц выбранного города. `all` пересекается с любым выбором; два `selected` — при общем ID. При разных городах районный блокер не добавляется. `commonDistrictSelection` имеет форму выбора районов, ID идут в порядке справочника.
 
 ## 4. Истории и зависимые ответы
 
-`RoomMatchScenarios` — семь объектов `{id,day,title,story,options:[{value,label},…]}` в порядке понедельник–воскресенье. Все сюжеты и 28 вариантов **дословно** в `docs/roommatch-approved-questionnaire-week.md`. ID: `mondayMissedCleaning`, `tuesdayPersonalItems`, `wednesdayUnapprovedExpense`, `thursdaySharedRoom`, `fridayRepeatQuiet`, `saturdayIllness`, `sundayFutureRules`. У каждого варианта числовой `value` 1–4. `scenarioAnswers:null` означает незавершённый квест, объект содержит ровно семь ID. Максимум три условных вопроса — только рекомендации, **не** дополнительные оцениваемые ответы.
+`RoomMatchScenarios` — семь объектов `{id,day,title,story,options:[{value,label},…]}` в порядке понедельник–воскресенье. Все сюжеты и 28 вариантов **дословно** в `docs/roommatch-approved-questionnaire-week.md`. ID: `mondayMissedCleaning`, `tuesdayPersonalItems`, `wednesdayUnapprovedExpense`, `thursdaySharedRoom`, `fridayRepeatQuiet`, `saturdayIllness`, `sundayFutureRules`. У каждого варианта числовой `value` 1–4. `scenarioAnswers:null` означает незавершённый квест, объект содержит ровно семь ID.
 
 При `guests===1` поле `overnightGuests===1`, вопрос скрыт; при других гостях ответ о ночёвках обязателен. Каноническое значение 1 здесь следует из выбранного «Не приглашаю», а не заменяет произвольный пропуск. `bedtimeExact:null` — добровольное уточнение не дано, не означает «не имеет значения». «До 23:00»: 06:00–22:30; «С 23:00 до 01:00»: 23:00–01:00 включительно через полночь; «После 01:00»: 01:30–05:30; «Нет постоянного времени»: только `null`. Время `HH:MM` с минутами 00 или 30. Точное время не влияет на H/K/S.
 
-## 5. Строгие условия
+## 5. Обязательные условия
 
 Оба профиля полностью валидируются **до** процентов. Для валидной пары вернуть **все** независимые причины в указанном порядке:
 
@@ -146,7 +144,6 @@
 
 Из корня репозитория выполните `node --test tests/integration.test.mjs`.
 
-
 ## 8. API алгоритма `window.RoomMatchMatching`
 
 Имена и аргументы сохраняются:
@@ -159,7 +156,7 @@ evaluateCandidates(user,candidates)     // {eligible:[{profile,result}],excluded
 
 `validateProfile` собирает все ошибки, не меняя вход. Для не-объекта: `{valid:false,errors:{$:"Ожидается объект анкеты"}}`. Неизвестный ключ даёт ошибку по пути, например `scenarioAnswers.foo`. Отсутствующий `scenarioAnswers` — ошибка; явный `null` — предварительный этап. `calculateCompatibility` и `evaluateCandidates` требуют `user.id==="user-local"` и кандидатские ID диапазона; при невалидном профиле бросают `TypeError` с `.code="INVALID_USER_PROFILE"` или `"INVALID_CANDIDATE_PROFILE"` и `.details=errors`; для элемента списка есть `candidateIndex`. Не-массив кандидатов — `INVALID_CANDIDATES`, повтор ID — `DUPLICATE_CANDIDATE_ID`. Ошибки не содержат анкету.
 
-У подходящего результата определены `candidateId,eligible,stage,scoreKind,score,preliminaryScore,conflictScore,finalScore,individualWeightedScores,blockerCodes,blockers,missingData,commonBudget,commonDistrictSelection,housingMatch,moveInMatch,categoryScores,habitsBreakdown,scenarioBreakdown,preferenceDifferences,priorityWarnings`. `commonBudget={min,max}`; `commonDistrictSelection` — форма раздела 3. `habitsBreakdown` — применённые факторы в порядке пяти сфер, элементы `{field,userValue,candidateValue,factor}`. `scenarioBreakdown` до квеста пустой; после — семь `{id,userChoice,candidateChoice,score,relation}`. `habitScore` — алиас H, `scenarioScore` — алиас K/null для временной адаптации старого отображения; новые поля являются нормативными. `categoryScores` содержит пять сфер раздела 7.
+У подходящего результата определены `candidateId,eligible,stage,scoreKind,score,preliminaryScore,conflictScore,finalScore,individualWeightedScores,blockerCodes,blockers,missingData,commonBudget,commonDistrictSelection,housingMatch,moveInMatch,categoryScores,habitsBreakdown,scenarioBreakdown,preferenceDifferences,priorityWarnings`. `commonBudget={min,max}`; `commonDistrictSelection` — форма раздела 3. `habitsBreakdown` — применённые факторы в порядке пяти сфер, элементы `{field,userValue,candidateValue,factor}`. `scenarioBreakdown` до квеста пустой; после — семь `{id,userChoice,candidateChoice,score,relation}`. `habitScore` — алиас H, `scenarioScore` — алиас K/null для совместимости. Основные поля — `preliminaryScore` и `conflictScore`. `categoryScores` содержит пять сфер раздела 7.
 
 `housingMatch` у допущенной пары — объект `{userFormat,candidateFormat,relation}`. Первые два значения — обязательные коды `housingFormat` из раздела 2. `relation:"joint_rent"` только при `joint_rent` у обоих; `"room_pair"` — для `seeking_room` ↔ `offering_room`. `moveInMatch` — объект `{userTiming,candidateTiming,relation}` с обязательными кодами `moveInTiming` из раздела 2. `relation:"same"` при равных кодах; иначе `"flexible"`, если хотя бы один код `flexible`; иначе `"near_term"` для двух разных совместимых значений из `asap`, `within_month`, `within_three_months`. Оба объекта создаются только для допущенной пары. При любой несовместимости они равны `null`, а соответствующие коды `HOUSING_FORMAT_MISMATCH` и/или `MOVE_IN_TIMING_MISMATCH` входят в `blockerCodes`. Отсутствующий или недопустимый формат/срок — ошибка валидации до расчёта, а не `missingData` или совместимость по умолчанию.
 
@@ -182,11 +179,11 @@ const diagnostic = RoomMatchMatching.diagnoseSelection(selection, user, { visibl
 | `no_search_results` | Есть допущенные, но `visibleEligibleCount === 0` | Предложить очистить или изменить текстовый запрос. Обязательные условия уже пропустили `eligibleCount` анкет. |
 | `has_matches` | Есть допущенные и число результатов поиска положительно или равно `null` | Показать допущенные, при необходимости использовать городские причины как справку. |
 
-Причины описывают текущий результат. Из их частоты нельзя вывести, сколько анкет появится после изменения одного условия. Поиск, пагинация и подписи кодов из §5 остаются в UI. Метод читает готовый результат, не меняет входы, фильтры, H/K/S или три существующих метода matching.
+Причины описывают текущий результат. Из их частоты нельзя вывести, сколько анкет появится после изменения одного условия. Поиск, пагинация и подписи кодов из §5 остаются в UI. Метод читает готовый результат без изменения входов и повторного расчёта.
 
 ## 9. API отчёта `window.RoomMatchReport`
 
-Для пояснений в отчёте учитываются режим выбора районов и набор их идентификаторов независимо от порядка перечисления. Одинаковые наборы при одинаковом режиме больше не создают ложного разногласия. Обязательные географические ограничения подбора сохранились. [Регрессионный тест районов](../tests/report.test.mjs)
+Для пояснений в отчёте учитываются режим выбора районов и набор их идентификаторов независимо от порядка перечисления. При одинаковом режиме два одинаковых набора районов считаются равными. [Регрессионный тест районов](../tests/report.test.mjs)
 
 `buildSummary(user,candidate,result)` и `buildDetails(user,candidate,result)` принимают валидные профили и результат matching для пары, **не пересчитывают H/K/S**. Для исключённого возвращают только `{candidateId,eligible:false,score:null,blockerCodes,blockers}`.
 
@@ -235,6 +232,6 @@ clearAll()                         // {ok:true} / UNAVAILABLE
 
 `RoomMatchData` содержит **ровно 4 050** демонстрационных анкет: Москва — 3 000, Санкт-Петербург — 450, остальные восемь городов — по 75. Первые 2 050 анкет сохраняются целиком и в прежнем порядке. Профили `candidate-2051`…`candidate-4050` добавляются отдельной воспроизводимой генерацией при загрузке. У 1 200 из них имена с фамилиями, у 800 — уникальные псевдонимы. У всех кандидатов семь ответов действующего квеста.
 
-Проверки охватывают валидность, распределение, уникальность, семь текстов и 28 вариантов, все 16 пар каждого дня, форматы и сроки, взаимные фильтры, веса, гармоническое среднее, округление, два этапа, отчёты, хранение, ошибки и неизменность входов. Время и память измерялись отдельно. Прежний эталон B=88/Q=79/S=85 — **исторический**, не ожидание схемы 5. `tests/fixtures/roommatch-integration.json` использует H/K/S. [Журнал проверок](review.md)
+Проверки охватывают валидность, распределение, уникальность, семь текстов и 28 вариантов, все 16 пар каждого дня, форматы и сроки, взаимные фильтры, веса, гармоническое среднее, округление, два этапа, отчёты, хранение, ошибки и неизменность входов. Время и память измерялись отдельно. `tests/fixtures/roommatch-integration.json` использует H/K/S. [Журнал проверок](review.md)
 
 Интерфейс подключён к схеме 5. В нём работают жилищные поля, предварительный и уточнённый подбор, семь историй, пять сфер, причины исключения, сравнение двух или трёх кандидатов, явное сохранение и уведомление о данных. Сводка отчёта выводит готовые H/K/S, а разбор каждой ситуации использует `scenarioBreakdown` и утверждённые тексты. Размещение и переходы описаны в проекте интерфейса. Общие изменения согласуют обе участницы. [Проект интерфейса](ui.md)
